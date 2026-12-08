@@ -72,13 +72,13 @@ server {
 
 ### راه ۲ — فرانت‌اند روی GitHub Pages + سرور جدا
 
-فرانت‌اند استاتیک همین حالا روی **https://fmsmp.github.io/discordreforge/** لایو است (branch `gh-pages`؛ deep-linkها هم با fallback `404.html` کار می‌کنند). سرور API را طبق راه ۱ روی هر هاستی اجرا کنید و بعد یک‌بار در برنامه: **User Settings → Advanced → Server address** را روی آدرس سرور خودتان بگذارید (مثلاً `https://chat.example.ir`). در سمت سرور برای اجازه CORS و کوکی بین‌دامنه‌ای:
+فرانت‌اند استاتیک همین حالا روی **https://fmsmp.github.io/discordreforge/** لایو است و لینک دیگر سایت: **https://discordreforge.onrender.com** (روی Render) (branch `gh-pages`؛ deep-linkها هم با fallback `404.html` کار می‌کنند). سرور API را طبق راه ۱ روی هر هاستی اجرا کنید و بعد یک‌بار در برنامه: **User Settings → Advanced → Server address** را روی آدرس سرور خودتان بگذارید (مثلاً `https://chat.example.ir`). در سمت سرور برای اجازه CORS و کوکی بین‌دامنه‌ای:
 
 ```bash
 ALLOWED_ORIGINS="https://fmsmp.github.io" COOKIE_SAMESITE=none PORT=3000 node server/index.js
 ```
 
-برای دیپلوی دستیِ یک‌دستی: `bash scripts/deploy-gh-pages.sh` — بیلد می‌گیرد و به branch `gh-pages` می‌فرستد (کافیه دسترسی push به ریپو داشته باشید). برای دیپلوی خودکار هر push، فایل `.github/workflows/deploy-pages.yml` آماده است — فقط باید توکن شما مجوز **Workflows** داشته باشد تا فایل در ریپو push شود.
+برای دیپلوی دستیِ یک‌دستی: `bash scripts/deploy-gh-pages.sh` — بیلد می‌گیرد و به branch `gh-pages` می‌فرستد (کافیه دسترسی push به ریپو داشته باشید). دیپلوی خودکار هم فعال است: workflow `.github/workflows/deploy-pages.yml` با هر push به `main` فرانت‌اند را می‌سازد و به branch `gh-pages` می‌فرستد (نیازی به تغییر تنظیمات Pages نیست).
 
 ### ایمیل (SMTP)
 
@@ -129,5 +129,5 @@ src/
                  settings, serversettings, admin, modals, quickswitcher, invite
 scripts/smoke.mjs — 45-check end-to-end API test
 scripts/deploy-gh-pages.sh — one-command manual deploy of the frontend to gh-pages
-.github/workflows/deploy-pages.yml — optional auto-deploy on push (needs the workflows permission to be added)
+.github/workflows/deploy-pages.yml — auto-deploy frontend to Pages on every push to main
 ```
