@@ -1,3 +1,4 @@
+
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import fs from 'node:fs';
@@ -30,16 +31,15 @@ app.get('/api/health', (_req, res) => res.json({ ok: true, name: 'Discord Reforg
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '30d', immutable: true }));
 
-app.use('/api/auth', authRoutes);   // client uses /auth/* paths
-app.use('/api', authRoutes);        // legacy/short paths also valid
+app.use('/api/auth', authRoutes);
+app.use('/api', authRoutes);
 app.use('/api', requireAuth, usersRoutes);
 app.use('/api', requireAuth, serversRoutes);
 app.use('/api', requireAuth, messagesRoutes);
 app.use('/api', requireAuth, socialRoutes);
-app.use('/api', miscRoutes);        // handles auth per-route (discovery/invite preview are public)
+app.use('/api', miscRoutes);
 app.use('/api/admin', requireAuth, requireInstanceAdmin, adminRoutes);
 
-// error handler
 app.use((err, _req, res, _next) => {
   console.error('[api] error:', err.message);
   res.status(err.status || 500).json({ error: err.expose ? err.message : 'Internal server error' });
@@ -48,8 +48,8 @@ app.use((err, _req, res, _next) => {
 const server = createServer(app);
 initGateway(server);
 
-// In production, serve the built frontend
 const distDir = path.join(__dirname, '..', 'dist');
+
 if (fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get('*', (_req, res) => res.sendFile(path.join(distDir, 'index.html')));
@@ -57,8 +57,6 @@ if (fs.existsSync(distDir)) {
   app.get('/', (_req, res) => res.send('Discord Reforge API — run `vite` for the frontend in dev mode.'));
 }
 
-const PORT = process.env.PORT || 3000;
-
-server.listen(PORT, "0.0.0.0", () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`[reforge] API + gateway listening on 0.0.0.0:${PORT}`);
 });
