@@ -57,6 +57,8 @@ if (fs.existsSync(distDir)) {
   app.get('/', (_req, res) => res.send('Discord Reforge API — run `vite` for the frontend in dev mode.'));
 }
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[reforge] API + gateway listening on 127.0.0.1:${PORT}`);
+const PORT = process.env.PORT || 3000;
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`[reforge] API + gateway listening on 0.0.0.0:${PORT}`);
 });
