@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#1e1f22" />
+    <meta name="description" content="Discord Reforge — a fast, self-hostable chat app with servers, threads, voice and video. No CDNs, no tracking: works everywhere, including Iran." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Reforge" />
+    <link rel="apple-touch-icon" href="favicon.svg" />
+    <title>Discord Reforge</title>
+    <style>
+      /* boot splash: painted before the JS bundle arrives so first paint is never white */
+      html, body { margin: 0; background: #313338; }
+      #root:empty::after {
+        content: '';
+        position: fixed; inset: 0;
+        background: #313338;
+        display: block;
+      }
+    </style>
+    <script type="module" crossorigin src="/discordreforge/assets/index-Bc4jfUU1.js"></script>
+    <link rel="stylesheet" crossorigin href="/discordreforge/assets/index-BBiOlqN5.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

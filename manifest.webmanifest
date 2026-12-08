@@ -1,0 +1,14 @@
+{
+  "name": "Discord Reforge",
+  "short_name": "Reforge",
+  "description": "Chat, voice and video with servers and threads. Self-hostable, no external CDNs.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#313338",
+  "theme_color": "#1e1f22",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
