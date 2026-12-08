@@ -78,7 +78,7 @@ server {
 ALLOWED_ORIGINS="https://fmsmp.github.io" COOKIE_SAMESITE=none PORT=3000 node server/index.js
 ```
 
-برای دیپلوی خودکار هر push: فایل `.github/workflows/deploy-pages.yml` کنار پروژه موجود است — کافی است در تنظیمات توکن GitHub دسترسی **Workflows** اضافه شود و فایل در ریپو push شود (توکن فعلی این scope را ندارد). تا آن موقع می‌توانید با `VITE_BASE=/discordreforge/ npx vite build` و push به branch `gh-pages` دستی دیپلوی کنید.
+برای دیپلوی دستیِ یک‌دستی: `bash scripts/deploy-gh-pages.sh` — بیلد می‌گیرد و به branch `gh-pages` می‌فرستد (کافیه دسترسی push به ریپو داشته باشید). برای دیپلوی خودکار هر push، فایل `.github/workflows/deploy-pages.yml` آماده است — فقط باید توکن شما مجوز **Workflows** داشته باشد تا فایل در ریپو push شود.
 
 ### ایمیل (SMTP)
 
@@ -128,5 +128,6 @@ src/
   pages/         auth, shell (rail/sidebars/user panel/mobile drawer/bottom nav), chat, members, friends, discovery,
                  settings, serversettings, admin, modals, quickswitcher, invite
 scripts/smoke.mjs — 45-check end-to-end API test
-.github/workflows/deploy-pages.yml — auto-deploy static frontend to GitHub Pages
+scripts/deploy-gh-pages.sh — one-command manual deploy of the frontend to gh-pages
+.github/workflows/deploy-pages.yml — optional auto-deploy on push (needs the workflows permission to be added)
 ```
