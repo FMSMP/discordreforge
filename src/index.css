@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* Discord-style palette, wired to runtime CSS variables so themes can switch */
+  --color-rail: var(--bg-rail);
+  --color-sidebar: var(--bg-sidebar);
+  --color-chat: var(--bg-chat);
+  --color-panel: var(--bg-panel);
+  --color-input: var(--bg-input);
+  --color-hover: var(--bg-hover);
+  --color-active: var(--bg-active);
+  --color-modal: var(--bg-modal);
+  --color-modal-alt: var(--bg-modal-alt);
+  --color-tertiary: var(--bg-tertiary);
+  --color-txt: var(--text-normal);
+  --color-txt-head: var(--text-header);
+  --color-txt-muted: var(--text-muted);
+  --color-txt-faint: var(--text-faint);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-link: var(--link);
+  --color-green: var(--green);
+  --color-yellow: var(--yellow);
+  --color-red: var(--red);
+  --color-mention: var(--mention-bg);
+}
+
+:root {
+  --bg-rail: #1e1f22;
+  --bg-sidebar: #2b2d31;
+  --bg-chat: #313338;
+  --bg-panel: #2b2d31;
+  --bg-input: #383a40;
+  --bg-hover: #35373c;
+  --bg-active: #404249;
+  --bg-modal: #313338;
+  --bg-modal-alt: #2b2d31;
+  --bg-tertiary: #1e1f22;
+  --text-normal: #dbdee1;
+  --text-header: #f2f3f5;
+  --text-muted: #949ba4;
+  --text-faint: #80848e;
+  --brand: #5865f2;
+  --brand-hover: #4752c4;
+  --link: #00a8fc;
+  --green: #23a55a;
+  --yellow: #f0b232;
+  --red: #da373c;
+  --mention-bg: rgba(88, 101, 242, 0.15);
+  --mention-hover: rgba(88, 101, 242, 0.25);
+  --scrollbar-thumb: #1a1b1e;
+  color-scheme: dark;
+}
+
+html.light {
+  --bg-rail: #e3e5e8;
+  --bg-sidebar: #f2f3f5;
+  --bg-chat: #ffffff;
+  --bg-panel: #f2f3f5;
+  --bg-input: #ebedef;
+  --bg-hover: #e0e1e5;
+  --bg-active: #d7d9dd;
+  --bg-modal: #ffffff;
+  --bg-modal-alt: #f2f3f5;
+  --bg-tertiary: #e3e5e8;
+  --text-normal: #2e3338;
+  --text-header: #060607;
+  --text-muted: #5c5e66;
+  --text-faint: #80848e;
+  --link: #006ce7;
+  --mention-bg: rgba(88, 101, 242, 0.1);
+  --mention-hover: rgba(88, 101, 242, 0.2);
+  --scrollbar-thumb: #c4c9ce;
+  color-scheme: light;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg-chat);
+  color: var(--text-normal);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+button { cursor: pointer; }
+input, textarea, button { font-family: inherit; }
+a { color: var(--link); }
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-pop { animation: pop-in 0.12s ease-out; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade { animation: fade-in 0.15s ease-out; }
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-up { animation: slide-up 0.15s ease-out; }
+
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.7; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+.typing-dot { animation: typing-bounce 1.2s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+.speaking-ring { box-shadow: 0 0 0 3px var(--green); border-radius: 50%; transition: box-shadow 0.1s; }
+
+.message-hover-actions { opacity: 0; transition: opacity 0.1s ease-in; }
+.message-row:hover .message-hover-actions { opacity: 1; }
+
+.no-select { user-select: none; }
+.ring-focus:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* Discord-like rounded squircle for server icons */
+.squircle { border-radius: 50%; transition: border-radius 0.15s, background 0.15s; }
+.squircle:hover, .squircle.active { border-radius: 16px; }
+
+/* markdown-ish rendered content */
+.content-mt a { text-decoration: none; }
+.content-mt code { background: var(--bg-tertiary); border-radius: 3px; padding: 0.1em 0.3em; font-size: 0.85em; }
+.content-mt pre { background: var(--bg-tertiary); border-radius: 4px; padding: 8px; margin: 4px 0; overflow-x: auto; }
+.content-mt pre code { background: transparent; padding: 0; }
+.content-mt blockquote { border-left: 4px solid var(--bg-active); margin: 2px 0; padding-left: 8px; }
