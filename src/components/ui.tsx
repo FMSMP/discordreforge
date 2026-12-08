@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, createContext, useContext, useCallback } from 'react';
+import { absUrl } from '../lib/api';
 
 // ============================= Icons =============================
 const PATHS: Record<string, string> = {
@@ -17,6 +18,7 @@ const PATHS: Record<string, string> = {
   video: 'M3 6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1.2l4.5 2.9a1 1 0 0 0 1.5-.84V7.14a1 1 0 0 0-1.5-.84L15 9.2V8a2 2 0 0 0-2-2H3Z',
   videoOff: 'M3.3 4.3a1 1 0 0 1 1.4 0l1.7 1.7H13a2 2 0 0 1 2 2v1.2l4.5-2.9a1 1 0 0 1 1.5.84v6.72a1 1 0 0 1-1.5.84l-1.7-1.1 2.1 2.1a1 1 0 0 1-1.4 1.4l-16-16a1 1 0 0 1 0-1.4ZM5 8.2v7.6A2 2 0 0 0 7 18h6a2 2 0 0 0 1.7-1L5 8.2Z',
   screen: 'M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6v2h3a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2h3v-2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v9h16V6H4Z',
+  phone: 'M6.6 2.7c.5-.5 1.3-.5 1.8 0l2.6 2.6c.5.5.5 1.3 0 1.8l-1.6 1.6a.8.8 0 0 0-.1 1 15.6 15.6 0 0 0 5 5c.3.2.7.2 1-.1l1.6-1.6c.5-.5 1.3-.5 1.8 0l2.6 2.6c.5.5.5 1.3 0 1.8l-1.3 1.3c-1.3 1.3-3.3 1.7-5 .9a21 21 0 0 1-10.9-10.9c-.8-1.7-.4-3.7.9-5l1.3-1.3Z',
   phoneOff: 'M3.7 3.3a1 1 0 0 0-1.4 1.4l1.9 1.9A17.9 17.9 0 0 0 2 12c0 3.3 1.4 5.5 3.5 5.5H8l1.5-4-2.3-1.2a1 1 0 0 1-.3-1.5 10.4 10.4 0 0 1 1.9-2l11.2 11.2a1 1 0 0 0 1.4-1.4l-18-18Zm9.8 5.2c1.2 1 2.2 2.3 2.7 3.8l-1.9 1 1.6 4.2h2.6c1.3 0 2.4-1 2.4-2.5 0-4.9-3.6-9.5-8.6-11.4a1 1 0 0 0-1.3.9l2.5 4Z',
   search: 'M10 4a6 6 0 1 0 3.72 10.71l4.29 4.3a1 1 0 0 0 1.41-1.42l-4.29-4.29A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z',
   pin: 'M14.2 2.2a1.3 1.3 0 0 0-2.2.6l-.4 2.1-4.6 4.6-2.1-.4a1.3 1.3 0 0 0-1.1 2.2l3 3-2.6 3.9a1 1 0 0 0 1.3 1.3l3.9-2.6 3 3a1.3 1.3 0 0 0 2.2-1.1l-.4-2.1 4.6-4.6 2.1-.4a1.3 1.3 0 0 0 .6-2.2l-7.2-7.3Z',
@@ -41,7 +43,18 @@ const PATHS: Record<string, string> = {
   chevronDown: 'M6.3 9.3a1 1 0 0 1 1.4 0l4.3 4.3 4.3-4.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4Z',
   chevronRight: 'M9.3 6.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4L13.6 12 9.3 7.7a1 1 0 0 1 0-1.4Z',
   chevronLeft: 'M14.7 6.3a1 1 0 0 1 0 1.4L10.4 12l4.3 4.3a1 1 0 1 1-1.4 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.4 0Z',
+  arrowDown: 'M12 4a1 1 0 0 0-1 1v11.6l-3.8-3.8a1 1 0 1 0-1.4 1.4l5.5 5.5c.4.4 1 .4 1.4 0l5.5-5.5a1 1 0 1 0-1.4-1.4L13 16.6V5a1 1 0 0 0-1-1Z',
   menu: 'M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z',
+  dots: 'M5 11a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z',
+  send: 'M3.3 20.6a1 1 0 0 1-1-1.2l1.3-5.3a1 1 0 0 1 .8-.75l6.3-1.1a.25.25 0 0 0 0-.5L4.4 10.6a1 1 0 0 1-.8-.76L2.3 4.6a1 1 0 0 1 1.3-1.14l17.2 6.1a1.2 1.2 0 0 1 0 2.26L3.6 18a1 1 0 0 1-.3.05Z',
+  check: 'M9.3 17.2 4.5 12.4l-1.4 1.4 6.2 6.2 12.6-12.6-1.4-1.4L9.3 17.2Z',
+  checkCircle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 14.5-4.5-4.5 1.4-1.4 3.1 3.1 7.5-7.5 1.4 1.4-8.9 8.9Z',
+  info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 14h-2v-6h2v6Zm0-8h-2V6h2v2Z',
+  mail: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm.4 2L12 11.4 19.6 6H4.4ZM20 8.1l-8 6-8-6V18h16V8.1Z',
+  mailCheck: 'M20.3 12.7a6 6 0 0 1-3.2 3.2 6 6 0 0 1-7-1.1 6 6 0 0 1 0-8.5 6 6 0 0 1 8.5 0 6 6 0 0 1 1.7 4.2v.2Zm-2-2.9-1.4-1.4-3.4 3.4-1.4-1.4-1.4 1.4 2.8 2.8 4.8-4.8ZM2 6.2V18a2 2 0 0 0 2 2h9.1a8 8 0 0 1-1.6-2H4v-9.9l6.5 4.9a2.4 2.4 0 0 0 3 0l2-1.5a8 8 0 0 1-.9-2.6l-2.6 2-8-5.7H2Z',
+  wifiOff: 'M2.3 3.7a1 1 0 0 1 1.4-1.4l17 17a1 1 0 0 1-1.4 1.4l-17-17ZM12 18.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM7.3 14.4a6.7 6.7 0 0 0-1.8 1.3l1.4 1.4a4.7 4.7 0 0 1 4.9-1l-2.3-2.3c-.8.1-1.6.3-2.2.6Zm-.9-4.6c-1.5.8-2.8 1.8-3.9 3l1.4 1.4a11.6 11.6 0 0 1 3.4-2.4l-.9-2Zm4.4-2.9c-2.6.2-5 1.1-6.9 2.6l.9 2A10.6 10.6 0 0 1 12 9c.6 0 1.2 0 1.7.1l-2.9-2.2Zm5.1 1.4a12 12 0 0 0-3.4-1.7L21 13a12 12 0 0 0-5.1-4.7Zm-1.6 6.5a4.6 4.6 0 0 1 1.9 1.1l1.4-1.4a6.6 6.6 0 0 0-3.3-1.7v2ZM17 7.4A14.4 14.4 0 0 0 12 6c-1.8 0-3.5.3-5 .9l1.6 1.2c1-.2 2.2-.4 3.4-.4 1.8 0 3.4.3 5 .9v-1.2Z',
+  paperclip: 'M16 5.5a3.5 3.5 0 0 0-5 0L4.6 12a5.5 5.5 0 0 0 7.8 7.8l6-6a1 1 0 0 0-1.4-1.4l-6 6a3.5 3.5 0 0 1-5-5L12.6 7a1.5 1.5 0 0 1 2 2l-6.3 6.4a.5.5 0 0 1-.7-.7l6.3-6.4a3.5 3.5 0 0 0 0-4.9Z',
+  file: 'M6 2h7l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V8h4.5L13 3.5ZM8 12h8v1.6H8V12Zm0 3.4h8V17H8v-1.6Z',
   crown: 'M4 8l4 4 4-7 4 7 4-4-1.5 10h-13L4 8Z',
   shield: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z',
   clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 5h-2v6.4l4.3 2.6 1-1.7-3.3-2V7Z',
@@ -74,6 +87,24 @@ export function Icon({ name, size = 20, className = '' }: { name: keyof typeof P
     </svg>
   );
 }
+
+// ============================= Responsive helpers =============================
+const mq = window.matchMedia?.('(max-width: 767px)');
+const touchMq = window.matchMedia?.('(hover: none), (pointer: coarse)');
+
+/** True when the viewport is phone-width. Reactive. */
+export function useIsMobile(): boolean {
+  const [m, setM] = useState(!!mq?.matches);
+  useEffect(() => {
+    const fn = (e: MediaQueryListEvent) => setM(e.matches);
+    mq?.addEventListener('change', fn);
+    return () => mq?.removeEventListener('change', fn);
+  }, []);
+  return m;
+}
+
+/** True on touch-first devices (phones/tablets). Static — hover interactions are disabled there. */
+export const isTouchDevice = !!touchMq?.matches;
 
 // ============================= Brand =============================
 export function ReforgeLogo({ size = 40 }: { size?: number }) {
@@ -137,7 +168,7 @@ export function Avatar({ user, size = 40, status, showStatus = false, className 
   const seed = (user?.id || name).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
   const color = AVATAR_COLORS[seed % AVATAR_COLORS.length];
   const inner = user?.avatar
-    ? <img src={`/uploads/${user.avatar}`} alt={name} width={size} height={size} className="h-full w-full object-cover" />
+    ? <img src={absUrl(`/uploads/${user.avatar}`)} alt={name} width={size} height={size} className="h-full w-full object-cover" loading="lazy" />
     : <span style={{ fontSize: size * 0.42 }} className="font-medium text-white leading-none">{name.slice(0, 1).toUpperCase()}</span>;
   return (
     <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }}>
@@ -155,7 +186,7 @@ export function Avatar({ user, size = 40, status, showStatus = false, className 
 
 export function ServerIcon({ server, size = 48 }: { server: { name: string; icon: string | null; id: string }; size?: number }) {
   if (server.icon) {
-    return <img src={`/uploads/${server.icon}`} width={size} height={size} className="h-full w-full object-cover" alt={server.name} />;
+    return <img src={absUrl(`/uploads/${server.icon}`)} width={size} height={size} className="h-full w-full object-cover" alt={server.name} loading="lazy" />;
   }
   const initials = server.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const seed = server.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -172,10 +203,10 @@ export function Button({ children, variant = 'primary', size = 'md', className =
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'link' | 'success' | 'outline';
   size?: 'sm' | 'md' | 'lg';
 }) {
-  const base = 'font-medium rounded-[3px] transition-colors ring-focus disabled:opacity-50 disabled:cursor-not-allowed';
-  const sizes = { sm: 'px-3 py-1 text-sm', md: 'px-4 py-2 text-[15px]', lg: 'px-5 py-2.5 text-base' };
+  const base = 'font-medium rounded-[8px] transition-all ring-focus disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]';
+  const sizes = { sm: 'px-3 py-1.5 text-sm min-h-[32px]', md: 'px-4 py-2 text-[15px] min-h-[40px]', lg: 'px-5 py-2.5 text-base min-h-[46px]' };
   const variants: Record<string, string> = {
-    primary: 'bg-brand hover:bg-brand-hover text-white',
+    primary: 'bg-brand hover:bg-brand-hover text-white shadow-sm',
     secondary: 'bg-[#4e5058] hover:bg-[#6d6f78] text-white',
     danger: 'bg-red hover:bg-[#a12d31] text-white',
     success: 'bg-green hover:bg-[#1a7f47] text-white',
@@ -186,13 +217,30 @@ export function Button({ children, variant = 'primary', size = 'md', className =
   return <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} {...props}>{children}</button>;
 }
 
+/** Compact square icon button with consistent hover + touch sizing. */
+export function IconButton({ icon, label, size = 20, danger, active, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: string; label: string; size?: number; danger?: boolean; active?: boolean;
+}) {
+  return (
+    <Tooltip label={label} side="top">
+      <button
+        aria-label={label}
+        className={`rounded-[6px] p-2 transition-colors ${danger ? 'text-txt-muted hover:text-red hover:bg-red/10' : active ? 'text-txt bg-hover' : 'text-txt-muted hover:text-txt hover:bg-hover'} ${className}`}
+        {...props}
+      >
+        <Icon name={icon} size={size} />
+      </button>
+    </Tooltip>
+  );
+}
+
 // ============================= Inputs =============================
 export function TextField({ label, error, className = '', ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }) {
   return (
     <label className={`block ${className}`}>
       {label && <span className="mb-2 block text-[13px] font-semibold uppercase tracking-wide text-txt-muted">{label}{props.required && <span className="text-red"> *</span>}</span>}
       <input
-        className="w-full rounded-[3px] bg-tertiary px-3 py-2.5 text-[15px] text-txt outline-none border border-transparent focus:border-brand placeholder:text-txt-faint"
+        className="w-full rounded-[8px] bg-tertiary px-3 py-2.5 min-h-[44px] text-[15px] text-txt outline-none border-2 border-transparent focus:border-brand placeholder:text-txt-faint transition-colors"
         {...props}
       />
       {error && <span className="mt-1.5 block text-[13px] text-red">{error}</span>}
@@ -205,7 +253,7 @@ export function TextArea({ label, className = '', ...props }: React.TextareaHTML
     <label className={`block ${className}`}>
       {label && <span className="mb-2 block text-[13px] font-semibold uppercase tracking-wide text-txt-muted">{label}</span>}
       <textarea
-        className="w-full resize-none rounded-[3px] bg-tertiary px-3 py-2.5 text-[15px] text-txt outline-none border border-transparent focus:border-brand placeholder:text-txt-faint"
+        className="w-full resize-none rounded-[8px] bg-tertiary px-3 py-2.5 text-[15px] text-txt outline-none border-2 border-transparent focus:border-brand placeholder:text-txt-faint transition-colors"
         {...props}
       />
     </label>
@@ -217,7 +265,7 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between gap-4 rounded px-2 py-2 text-left hover:bg-hover/60"
+      className="flex w-full items-center justify-between gap-4 rounded px-2 py-2.5 text-left hover:bg-hover/60"
     >
       <span className="min-w-0">
         {label && <span className="block text-[15px] text-txt">{label}</span>}
@@ -249,11 +297,44 @@ export function Select({ label, value, onChange, options, className = '' }: {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-[3px] bg-tertiary px-3 py-2.5 text-[15px] text-txt outline-none border border-transparent focus:border-brand"
+        className="w-full rounded-[8px] bg-tertiary px-3 py-2.5 min-h-[44px] text-[15px] text-txt outline-none border-2 border-transparent focus:border-brand"
       >
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>
+  );
+}
+
+// ============================= Toasts =============================
+type ToastKind = 'info' | 'success' | 'error';
+interface ToastItem { id: number; msg: string; kind: ToastKind; }
+let pushToast: ((t: ToastItem) => void) | null = null;
+let toastSeq = 1;
+
+export function toast(msg: string, kind: ToastKind = 'info') {
+  pushToast?.({ id: toastSeq++, msg, kind });
+}
+
+export function ToastHost() {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  useEffect(() => {
+    pushToast = (t) => {
+      setItems((cur) => [...cur.slice(-3), t]);
+      setTimeout(() => setItems((cur) => cur.filter((x) => x.id !== t.id)), 4200);
+    };
+    return () => { pushToast = null; };
+  }, []);
+  const colorFor: Record<ToastKind, string> = { info: 'var(--brand)', success: 'var(--green)', error: 'var(--red)' };
+  const iconFor: Record<ToastKind, string> = { info: 'info', success: 'checkCircle', error: 'warn' };
+  return (
+    <div className="pointer-events-none fixed left-1/2 top-3 z-[90] flex w-full max-w-[420px] -translate-x-1/2 flex-col items-center gap-2 px-3">
+      {items.map((t) => (
+        <div key={t.id} className="animate-toast pointer-events-auto flex w-full items-center gap-2.5 rounded-[10px] border border-white/10 bg-[#111214] px-3.5 py-2.5 text-[14px] text-txt shadow-2xl">
+          <Icon name={iconFor[t.kind]} size={17} className="shrink-0" />
+          <span className="min-w-0 flex-1" style={{ color: colorFor[t.kind] === 'var(--brand)' ? undefined : colorFor[t.kind] }}>{t.msg}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -267,27 +348,38 @@ export function Modal({ open, onClose, children, title, subtitle, size = 'md', d
   size?: 'sm' | 'md' | 'lg';
   dismissable?: boolean;
 }) {
+  const mobile = useIsMobile();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && dismissable) onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [open, onClose, dismissable]);
   if (!open) return null;
   const widths = { sm: 'max-w-[440px]', md: 'max-w-[600px]', lg: 'max-w-[900px]' };
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 animate-fade"
+      className={`modal-sheet fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-0 backdrop-blur-[2px] animate-fade md:p-4 ${mobile ? 'items-end' : ''}`}
       onMouseDown={(e) => { if (e.target === e.currentTarget && dismissable) onClose(); }}
     >
-      <div className={`animate-pop flex max-h-[85vh] w-full ${widths[size]} flex-col overflow-hidden rounded-md bg-modal shadow-2xl`}>
+      <div className={`animate-pop md:animate-slide-up flex max-h-[88dvh] w-full ${widths[size]} flex-col overflow-hidden rounded-[12px] bg-modal shadow-2xl ${mobile ? 'animate-sheet max-h-[90dvh] rounded-b-none' : ''}`}>
         {(title || subtitle) && (
-          <div className="px-4 pt-5 text-center sm:px-6">
+          <div className="relative px-4 pt-5 text-center sm:px-6">
             {typeof title === 'string' ? <h2 className="text-xl font-semibold text-txt-head">{title}</h2> : title}
             {subtitle && <div className="mt-1.5 text-[15px] text-txt-muted">{subtitle}</div>}
+            {dismissable && mobile && (
+              <button aria-label="Close" onClick={onClose} className="absolute right-3 top-4 rounded-full p-1.5 text-txt-muted hover:bg-hover hover:text-txt">
+                <Icon name="x" size={18} />
+              </button>
+            )}
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="scroll-y min-h-0 flex-1">{children}</div>
       </div>
     </div>
   );
@@ -342,6 +434,7 @@ export function ContextMenuProvider({ children }: { children: React.ReactNode })
     style.left = Math.min(menu.x, window.innerWidth - w - 8);
     style.top = menu.y;
     if (menu.y + h > window.innerHeight - 8) style.top = Math.max(8, menu.y - h);
+    if (menu.x + w > window.innerWidth - 8 && menu.x < 260) style.left = 8;
   }
   return (
     <CtxMenuCtx.Provider value={{ open, close }}>
@@ -349,7 +442,7 @@ export function ContextMenuProvider({ children }: { children: React.ReactNode })
       {menu && (
         <div
           ref={ref}
-          className="animate-pop fixed z-[70] min-w-[188px] rounded-[4px] border border-black/10 bg-[#111214] py-1.5 shadow-2xl no-select"
+          className="animate-pop fixed z-[70] min-w-[188px] max-w-[280px] rounded-[8px] border border-white/10 bg-[#111214] py-1.5 shadow-2xl no-select"
           style={style}
         >
           {menu.items.map((item, i) =>
@@ -360,12 +453,14 @@ export function ContextMenuProvider({ children }: { children: React.ReactNode })
                 key={i}
                 disabled={item.disabled}
                 onClick={() => { close(); item.onClick?.(); }}
-                className={`flex w-full items-center justify-between gap-3 rounded-[2px] px-2.5 py-[6px] mx-1.5 text-left text-[14px] font-medium ${item.disabled ? 'text-txt-faint' : item.danger ? 'text-[#f23f43] hover:bg-[#f23f43] hover:text-white' : 'text-txt hover:bg-brand hover:text-white'}`}
+                className={`flex w-full items-center justify-between gap-3 rounded-[4px] px-2.5 py-[8px] mx-1.5 text-left text-[14px] font-medium ${item.disabled ? 'text-txt-faint' : item.danger ? 'text-[#f23f43] hover:bg-[#f23f43] hover:text-white' : 'text-txt hover:bg-brand hover:text-white'}`}
                 style={{ width: 'calc(100% - 12px)' }}
               >
                 <span className="truncate">{item.label}</span>
-                {item.icon && <Icon name={item.icon} size={16} />}
-                {item.hint && <span className="text-xs text-txt-faint">{item.hint}</span>}
+                <span className="flex shrink-0 items-center gap-2">
+                  {item.hint && <span className="text-xs text-txt-faint">{item.hint}</span>}
+                  {item.icon && <Icon name={item.icon} size={16} />}
+                </span>
               </button>
             ),
           )}
@@ -378,6 +473,8 @@ export function ContextMenuProvider({ children }: { children: React.ReactNode })
 // ============================= Tooltip =============================
 export function Tooltip({ label, side = 'top', children, className = '' }: { label: React.ReactNode; side?: 'top' | 'bottom' | 'right' | 'left'; children: React.ReactNode; className?: string }) {
   const [show, setShow] = useState(false);
+  // touch devices never hover — render children without tooltip machinery
+  if (isTouchDevice) return <div className={`relative flex ${className}`}>{children}</div>;
   const positions: Record<string, string> = {
     top: 'bottom-full left-1/2 -translate-x-1/2 mb-1.5',
     bottom: 'top-full left-1/2 -translate-x-1/2 mt-1.5',
@@ -388,7 +485,7 @@ export function Tooltip({ label, side = 'top', children, className = '' }: { lab
     <div className={`relative flex ${className}`} onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
       {children}
       {show && (
-        <div className={`animate-pop pointer-events-none absolute z-[80] max-w-[220px] rounded-[4px] bg-black px-2.5 py-1.5 text-center text-[14px] font-semibold text-white shadow-lg ${positions[side]}`}>
+        <div className={`animate-pop pointer-events-none absolute z-[80] max-w-[220px] rounded-[6px] bg-black px-2.5 py-1.5 text-center text-[14px] font-semibold text-white shadow-lg ${positions[side]}`}>
           {label}
         </div>
       )}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api, apiForm, fixLink, type SelfUser } from '../lib/api';
+import { api, apiForm, fixLink, getServerUrl, setServerUrl, type SelfUser } from '../lib/api';
+import { appPath } from '../lib/nav';
 import { useStore } from '../store';
 import { gateway } from '../lib/gateway';
 import { voice } from '../lib/voice';
@@ -271,7 +272,7 @@ function AccountSection() {
               if (!confirm('Permanently delete your account? This cannot be undone.')) return;
               try {
                 await api('/users/@me/delete', 'POST', { password: del });
-                location.href = '/login';
+                location.href = appPath('/login');
               } catch (e: any) { setMsg(e.message); }
             }}>Confirm deletion</Button>
           </div>
@@ -589,12 +590,41 @@ function LanguageSection({ saveSettings }: { saveSettings: (p: any) => void }) {
 
 function AdvancedSection({ saveSettings }: { saveSettings: (p: any) => void }) {
   const a = useStore((s) => s.settings.advanced) || {};
+  const [srvUrl, setSrvUrl] = useState(getServerUrl());
+  const [saved, setSaved] = useState(false);
+  const applyServer = () => {
+    setServerUrl(srvUrl.trim());
+    setSaved(true);
+    setTimeout(() => { location.href = appPath('/channels/@me'); }, 700);
+  };
   return (
     <>
       <SectionHeader title="Advanced" />
       <div className="rounded-[8px] bg-panel p-4">
         <Switch checked={!!a.dev_mode} onChange={(x) => saveSettings({ advanced: { ...a, dev_mode: x } })} label="Developer mode" description="Enables Copy ID options in context menus" />
         <Switch checked={!!a.debug_ws} onChange={(x) => saveSettings({ advanced: { ...a, debug_ws: x } })} label="Verbose gateway logging" description="Print realtime events to the browser console" />
+      </div>
+      <div className="mt-4 rounded-[8px] bg-panel p-4">
+        <div className="mb-1 text-[15px] font-semibold text-txt-head">Server address</div>
+        <p className="mb-2 text-[13px] text-txt-muted">
+          The app talks to its own origin by default. If the frontend is hosted separately (GitHub Pages, CDN),
+          point it at your backend here — e.g. <code className="rounded bg-tertiary px-1">https://chat.example.com</code>.
+          The page reloads after saving.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            value={srvUrl}
+            onChange={(e) => { setSrvUrl(e.target.value); setSaved(false); }}
+            placeholder="https://your-backend.example.com"
+            className="min-h-[44px] w-full flex-1 rounded-[8px] border-2 border-transparent bg-tertiary px-3 text-[15px] text-txt outline-none transition-colors placeholder:text-txt-faint focus:border-brand"
+          />
+          <Button variant="secondary" onClick={applyServer}>{saved ? 'Saved! Reloading…' : 'Save'}</Button>
+          {(srvUrl || saved) && (
+            <Button variant="ghost" onClick={() => { setServerUrl(''); setSrvUrl(''); setSaved(true); setTimeout(() => { location.href = appPath('/channels/@me'); }, 700); }}>
+              Reset
+            </Button>
+          )}
+        </div>
       </div>
     </>
   );

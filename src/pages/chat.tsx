@@ -5,7 +5,7 @@ import { parseAppPath } from '../lib/nav';
 import { useStore } from '../store';
 import { gateway } from '../lib/gateway';
 import { voice } from '../lib/voice';
-import { Avatar, Button, Icon, Modal, Tooltip, useContextMenu, formatTime } from '../components/ui';
+import { Avatar, Button, Icon, Modal, Tooltip, useContextMenu, formatTime, isTouchDevice, toast } from '../components/ui';
 import { renderContent } from '../lib/markdown';
 import { EMOJI_GROUPS, QUICK_REACTIONS } from '../lib/emoji';
 import { MemberListPanel } from './members';
@@ -83,34 +83,30 @@ export function EmojiPicker({ onSelect, onClose, serverEmojis }: { onSelect: (em
   }, [onClose]);
   const [group, setGroup] = useState(0);
 
-  const filtered = query
-    ? EMOJI_GROUPS.flatMap((g) => g.emojis).filter(() => true).slice(0, 60)
-    : EMOJI_GROUPS[group].emojis;
-  void filtered;
-
   return (
-    <div ref={ref} className="animate-pop absolute bottom-12 right-2 z-40 flex h-[320px] w-[340px] flex-col rounded-[8px] border border-black/40 bg-modal-alt shadow-2xl">
+    <div ref={ref} className="animate-sheet fixed inset-x-0 bottom-0 z-40 flex h-[46dvh] w-full flex-col rounded-t-[16px] border border-black/40 bg-modal-alt pb-[env(safe-area-inset-bottom,0px)] shadow-2xl sm:absolute sm:bottom-12 sm:right-2 sm:h-[320px] sm:w-[340px] sm:animate-pop sm:rounded-[8px] sm:pb-0">
+      <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" />
       <div className="border-b border-black/20 p-2.5">
         <input
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search emoji"
-          className="w-full rounded bg-tertiary px-2.5 py-1.5 text-[14px] text-txt outline-none placeholder:text-txt-faint"
+          className="w-full rounded bg-tertiary px-2.5 py-2 min-h-[36px] text-[14px] text-txt outline-none placeholder:text-txt-faint"
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <div className="scroll-y min-h-0 flex-1 p-1.5">
         {!query && (
           <div className="px-1.5 pb-1 text-[12px] font-bold uppercase text-txt-muted">{EMOJI_GROUPS[group].name}</div>
         )}
-        <div className="grid grid-cols-9 gap-0.5">
+        <div className="grid grid-cols-9 gap-0.5 sm:grid-cols-8">
           {(query
             ? [...serverEmojis.map((e) => ({ custom: e, emoji: null as string | null })), ...EMOJI_GROUPS[0].emojis.map((e) => ({ custom: null, emoji: e }))]
             : [...serverEmojis.map((e) => ({ custom: e, emoji: null as string | null })), ...EMOJI_GROUPS[group].emojis.map((e) => ({ custom: null, emoji: e }))]
           ).map((item, i) => (
             <button
               key={i}
-              className="flex h-8 w-8 items-center justify-center rounded text-[22px] leading-none hover:bg-hover"
+              className="flex h-9 w-9 items-center justify-center rounded text-[22px] leading-none hover:bg-hover"
               title={item.custom ? `:${item.custom.name}:` : item.emoji}
               onClick={() => { onSelect(item.custom ? `:${item.custom.name}:${item.custom.id}` : item.emoji!); }}
             >
@@ -145,16 +141,17 @@ function AttachmentView({ att, onImageClick }: { att: Message['attachments'][num
         src={att.path}
         alt={att.filename}
         onClick={() => onImageClick(att.path)}
-        className="mt-1 max-h-[350px] max-w-[420px] cursor-zoom-in rounded-[4px] object-contain"
+        loading="lazy"
+        className="mt-1 max-h-[350px] max-w-full cursor-zoom-in rounded-[6px] object-contain sm:max-w-[420px]"
         style={att.kind === 'sticker' ? { maxHeight: 160 } : undefined}
       />
     );
   }
   if (att.kind === 'video') {
-    return <video src={att.path} controls className="mt-1 max-h-[350px] max-w-[420px] rounded-[4px]" />;
+    return <video src={att.path} controls className="mt-1 max-h-[350px] max-w-full rounded-[6px] sm:max-w-[420px]" />;
   }
   return (
-    <a href={att.path} target="_blank" rel="noreferrer" className="mt-1 flex w-[320px] items-center gap-3 rounded-[6px] border border-black/30 bg-[#2b2d31] p-3 hover:border-black/10">
+    <a href={att.path} target="_blank" rel="noreferrer" className="mt-1 flex w-[300px] max-w-full items-center gap-3 rounded-[6px] border border-black/30 bg-[#2b2d31] p-3 hover:border-black/10">
       <div className="flex h-9 w-9 items-center justify-center rounded bg-[#1e1f22] text-txt-faint"><Icon name="download" size={18} /></div>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[14px] text-link">{att.filename}</span>
@@ -244,7 +241,7 @@ function MessageRow({ msg, prev, compact, onReply, onOpenThread, onImageClick, i
 
   if (msg.kind !== 'default') {
     return (
-      <div className="px-4 py-0.5 pl-[76px] text-[14px] text-txt-faint">
+      <div className="px-2 py-0.5 pl-[56px] text-[14px] text-txt-faint sm:pl-[76px]">
         <span className="font-semibold text-txt-muted">{msg.author.display_name}</span> {msg.content}
       </div>
     );
@@ -257,19 +254,19 @@ function MessageRow({ msg, prev, compact, onReply, onOpenThread, onImageClick, i
       onMouseEnter={sendTyping === undefined ? undefined : undefined}
     >
       {msg.reply_to && (
-        <div className="ml-[52px] mb-1 flex items-center gap-1 text-[13px] text-txt-muted">
+        <div className="ml-[40px] mb-1 flex items-center gap-1 text-[13px] text-txt-muted sm:ml-[52px]">
           <svg width="16" height="16" viewBox="0 0 16 16" className="mr-[-4px] mt-1.5"><path d="M4.5 1L1 4.5 4.5 8v-2.2c3.6 0 6 1.2 7.4 3.9.2-3.5-2-6.8-7.4-7.3V1Z" fill="currentColor" /></svg>
           <Avatar user={msg.reply_to.author} size={16} />
           <span className="font-semibold text-txt-muted">{msg.reply_to.author.display_name}</span>
           <span className="truncate opacity-80">{msg.reply_to.content || (msg.reply_to.attachments ? 'Click to see attachment' : '')}</span>
         </div>
       )}
-      <div className={`flex gap-4 px-4 ${compact ? 'py-0.5' : grouped ? 'py-0' : 'py-0.5'}`}>
-        <div className="w-10 shrink-0 pt-0.5">
+      <div className={`flex gap-2 px-2 sm:gap-4 sm:px-4 ${compact ? 'py-0.5' : grouped ? 'py-0' : 'py-0.5'}`}>
+        <div className="w-8 shrink-0 pt-0.5 sm:w-10">
           {grouped ? (
             <span className="hidden select-none text-[11px] text-txt-faint group-hover:inline-block">{new Date(msg.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
           ) : (
-            <Avatar user={msg.author} size={40} className="cursor-pointer" />
+            <Avatar user={msg.author} size={isTouchDevice ? 32 : 40} className="cursor-pointer" />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -400,6 +397,19 @@ export function TopNav({ context, onSearch, onPins, onToggleMembers }: {
   const user = useStore((s) => s.user)!;
   const voiceState = useStore((s) => s.voice);
   const presence = useStore((s) => s.presence);
+  const mobileNavOpen = useStore((s) => s.mobileNavOpen);
+
+  const MenuButton = (
+    <Tooltip label="Open navigation" side="bottom">
+      <button
+        className="-ml-1 rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt md:hidden"
+        onClick={() => useStore.setState({ mobileNavOpen: !mobileNavOpen })}
+        aria-label="Open navigation"
+      >
+        <Icon name="menu" size={22} />
+      </button>
+    </Tooltip>
+  );
 
   if (context.kind === 'dm') {
     const dm = context.dm;
@@ -407,40 +417,41 @@ export function TopNav({ context, onSearch, onPins, onToggleMembers }: {
     const inCall = voiceState.channelId === dm.id;
     return (
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/20 px-4 shadow-sm">
+        {MenuButton}
         {dm.type === 'dm' ? (
           <>
-            <Avatar user={other} size={24} showStatus status={presence[other?.id || '']} />
-            <span className="text-[16px] font-semibold text-txt-head">{dm.display_name}</span>
-            {other?.custom_status && <span className="hidden text-[13px] text-txt-muted md:inline"> — {other.custom_status}</span>}
+            <Avatar user={other} size={26} showStatus status={presence[other?.id || '']} />
+            <span className="truncate text-[16px] font-semibold text-txt-head">{dm.display_name}</span>
+            {other?.custom_status && <span className="hidden min-w-0 truncate text-[13px] text-txt-muted lg:inline"> — {other.custom_status}</span>}
           </>
         ) : (
           <>
             <Icon name="people" size={22} className="text-txt-faint" />
-            <span className="text-[16px] font-semibold text-txt-head">{dm.display_name || 'Group'}</span>
-            <span className="text-[13px] text-txt-muted">{dm.recipients.length} members</span>
+            <span className="truncate text-[16px] font-semibold text-txt-head">{dm.display_name || 'Group'}</span>
+            <span className="hidden text-[13px] text-txt-muted sm:inline">{dm.recipients.length} members</span>
           </>
         )}
         <div className="flex-1" />
         <Tooltip label={inCall ? 'Disconnect call' : 'Start voice call'} side="bottom">
-          <button className={`p-1.5 hover:bg-hover ${inCall ? 'text-green' : 'text-txt-muted hover:text-txt'}`} onClick={() => inCall ? voice.leave() : voice.join(dm.id)}>
-            <Icon name="phoneOff" size={20} className={inCall ? '' : 'rotate-[135deg]'} />
+          <button className={`rounded p-1.5 hover:bg-hover ${inCall ? 'text-green' : 'text-txt-muted hover:text-txt'}`} onClick={() => inCall ? voice.leave() : voice.join(dm.id)}>
+            <Icon name={inCall ? 'phoneOff' : 'phone'} size={20} />
           </button>
         </Tooltip>
         <Tooltip label="Start video call" side="bottom">
-          <button className="p-1.5 text-txt-muted hover:text-txt hover:bg-hover" onClick={async () => { await voice.join(dm.id); await voice.toggleCamera(); }}>
+          <button className="rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt" onClick={async () => { await voice.join(dm.id); await voice.toggleCamera(); }}>
             <Icon name="video" size={20} />
           </button>
         </Tooltip>
         <Tooltip label="Pinned messages" side="bottom">
-          <button className="p-1.5 text-txt-muted hover:text-txt hover:bg-hover" onClick={onPins}><Icon name="pin" size={20} /></button>
+          <button className="rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt" onClick={onPins}><Icon name="pin" size={20} /></button>
         </Tooltip>
         {dm.type === 'group' && (
           <Tooltip label="Show member list" side="bottom">
-            <button className="p-1.5 text-txt-muted hover:text-txt hover:bg-hover" onClick={onToggleMembers}><Icon name="members" size={20} /></button>
+            <button className="rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt" onClick={onToggleMembers}><Icon name="members" size={20} /></button>
           </Tooltip>
         )}
         <Tooltip label="Search" side="bottom">
-          <button className="p-1.5 text-txt-muted hover:text-txt hover:bg-hover" onClick={onSearch}><Icon name="search" size={20} /></button>
+          <button className="rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt" onClick={onSearch}><Icon name="search" size={20} /></button>
         </Tooltip>
         <button className="ml-1 hidden items-center rounded bg-tertiary px-2 py-1 text-[14px] text-txt-muted md:flex" onClick={() => navigate('/channels/@me')}>
           <Icon name="x" size={16} />
@@ -453,22 +464,23 @@ export function TopNav({ context, onSearch, onPins, onToggleMembers }: {
   const membersOpen = useStore((s) => s.memberListOpen);
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/20 px-4 shadow-sm">
-      <Icon name={ch.type === 'voice' ? 'volume' : ch.type === 'announcement' ? 'megaphone' : ch.type === 'forum' ? 'forum' : ch.type === 'private' ? 'lock' : 'hash'} size={24} className="text-txt-faint" />
-      <span className="text-[16px] font-semibold text-txt-head">{ch.name}</span>
+      {MenuButton}
+      <Icon name={ch.type === 'voice' ? 'volume' : ch.type === 'announcement' ? 'megaphone' : ch.type === 'forum' ? 'forum' : ch.type === 'private' ? 'lock' : 'hash'} size={24} className="shrink-0 text-txt-faint" />
+      <span className="truncate text-[16px] font-semibold text-txt-head">{ch.name}</span>
       {ch.topic && (
         <>
-          <div className="mx-2 h-6 w-px bg-white/10" />
-          <span className="truncate text-[14px] text-txt-muted">{ch.topic}</span>
+          <div className="mx-2 hidden h-6 w-px bg-white/10 sm:block" />
+          <span className="hidden min-w-0 truncate text-[14px] text-txt-muted lg:block">{ch.topic}</span>
         </>
       )}
       <div className="flex-1" />
       <Tooltip label="Pinned messages" side="bottom">
-        <button className="p-1.5 text-txt-muted hover:text-txt hover:bg-hover" onClick={onPins}><Icon name="pin" size={20} /></button>
+        <button className="rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt" onClick={onPins}><Icon name="pin" size={20} /></button>
       </Tooltip>
       <Tooltip label="Show member list" side="bottom">
-        <button className={`p-1.5 hover:bg-hover ${membersOpen ? 'text-txt' : 'text-txt-muted hover:text-txt'}`} onClick={onToggleMembers}><Icon name="members" size={20} /></button>
+        <button className={`rounded p-1.5 hover:bg-hover ${membersOpen ? 'text-txt' : 'text-txt-muted hover:text-txt'}`} onClick={onToggleMembers}><Icon name="members" size={20} /></button>
       </Tooltip>
-      <button className="ml-1 hidden items-center gap-1.5 rounded bg-tertiary px-2 py-1 text-[14px] text-txt-muted md:flex" onClick={onSearch}>
+      <button className="ml-1 hidden items-center gap-1.5 rounded bg-tertiary px-2 py-1 text-[14px] text-txt-muted hover:bg-active md:flex" onClick={onSearch}>
         <span className="w-[120px] text-left">Search</span>
         <Icon name="search" size={14} />
       </button>
@@ -595,10 +607,11 @@ function Composer({ context, replyTo, onCancelReply, threadId }: {
   };
 
   const stickerList = sd?.stickers || [];
+  const canSubmitNow = !!text.trim() || files.length > 0;
 
   if (!canSend) {
     return (
-      <div className="px-4 pb-5">
+      <div className="px-4 pb-4 sm:pb-6">
         <div className="rounded-[8px] bg-[#2b2d31] px-4 py-3 text-[15px] text-txt-muted">
           {timedOut
             ? `You are timed out until ${new Date(sd!.my_member.timeout_until).toLocaleTimeString()}.`
@@ -611,7 +624,7 @@ function Composer({ context, replyTo, onCancelReply, threadId }: {
   }
 
   return (
-    <div className="relative shrink-0 px-4 pb-6">
+    <div className="relative shrink-0 px-2 pb-3 sm:px-4 sm:pb-6">
       {/* reply banner */}
       {replyTo && (
         <div className="flex items-center justify-between rounded-t-[8px] bg-[#2b2d31] px-4 py-2 text-[14px] text-txt-muted">
@@ -623,7 +636,7 @@ function Composer({ context, replyTo, onCancelReply, threadId }: {
       )}
       {/* mention popup */}
       {mentionPopup && (
-        <div className="absolute bottom-full left-4 z-30 mb-1 w-[320px] rounded-[8px] border border-black/40 bg-modal-alt py-2 shadow-2xl">
+        <div className="absolute bottom-full left-4 z-30 mb-1 w-[320px] max-w-[calc(100vw-32px)] rounded-[8px] border border-black/40 bg-modal-alt py-2 shadow-2xl">
           <div className="px-3 pb-1 text-[12px] font-bold uppercase text-txt-muted">Members</div>
           {mentionPopup.users.map((u) => (
             <button key={u.user_id || u.id} className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-hover" onClick={() => completeMention(u)}>
@@ -635,10 +648,10 @@ function Composer({ context, replyTo, onCancelReply, threadId }: {
         </div>
       )}
       {/* main composer box */}
-      <div className={`relative flex items-end gap-3 rounded-[8px] bg-input px-4 ${replyTo ? 'rounded-t-none' : ''}`} style={{ background: 'var(--bg-input)' }}>
+      <div className={`relative flex items-end gap-2 rounded-[8px] bg-input px-2 sm:gap-3 sm:px-4 ${replyTo ? 'rounded-t-none' : ''}`} style={{ background: 'var(--bg-input)' }}>
         {canAttach && (
           <Tooltip label="Upload a file">
-            <button className="flex h-[44px] items-center text-txt-muted hover:text-txt" onClick={() => fileRef.current?.click()}>
+            <button className="flex h-[44px] items-center text-txt-muted hover:text-txt" onClick={() => fileRef.current?.click()} aria-label="Upload a file">
               <Icon name="plusCircle" size={22} />
             </button>
           </Tooltip>
@@ -649,6 +662,7 @@ function Composer({ context, replyTo, onCancelReply, threadId }: {
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
           onKeyDown={(e) => {
+            // Enter sends, Shift+Enter newlines (mobile users tap the send button).
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               if (mentionPopup) completeMention(mentionPopup.users[0]);
@@ -659,25 +673,35 @@ function Composer({ context, replyTo, onCancelReply, threadId }: {
           rows={Math.min(6, Math.max(1, (text.match(/\n/g) || []).length + 1))}
           placeholder={unverified ? `Verify your email to message in ${context.kind === 'dm' ? 'this conversation' : '#'+channel.name}` : timedOut ? 'You are timed out.' : slowLeft > 0 ? `Slow mode: wait ${slowLeft}s` : `Message ${context.kind === 'dm' ? '@' + (context.dm.display_name) : '#' + channel.name}`}
           disabled={!!slowLeft && !isMod || timedOut || unverified}
-          className="min-h-[44px] flex-1 resize-none bg-transparent py-[11px] text-[15px] text-txt outline-none placeholder:text-txt-faint disabled:cursor-not-allowed"
+          className="min-h-[44px] max-h-[160px] flex-1 resize-none bg-transparent py-[11px] text-[15px] text-txt outline-none placeholder:text-txt-faint disabled:cursor-not-allowed"
         />
         {stickerList.length > 0 && (
           <Tooltip label="Stickers">
-            <button className="flex h-[44px] items-center text-txt-muted hover:text-txt" onClick={() => { setShowStickers((v) => !v); setShowEmoji(false); }}>
+            <button className="hidden h-[44px] items-center text-txt-muted hover:text-txt sm:flex" onClick={() => { setShowStickers((v) => !v); setShowEmoji(false); }}>
               <Icon name="sticker" size={22} />
             </button>
           </Tooltip>
         )}
         <Tooltip label="Emoji">
-          <button className="flex h-[44px] items-center text-txt-muted hover:text-txt" onClick={() => { setShowEmoji((v) => !v); setShowStickers(false); }}>
+          <button className="flex h-[44px] items-center text-txt-muted hover:text-txt" onClick={() => { setShowEmoji((v) => !v); setShowStickers(false); }} aria-label="Emoji">
             <Icon name="emoji" size={22} />
+          </button>
+        </Tooltip>
+        {/* send button — always visible on touch, appears when ready on desktop */}
+        <Tooltip label="Send">
+          <button
+            aria-label="Send message"
+            className={`mb-[5px] flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all ${canSubmitNow && !unverified && !timedOut ? 'bg-brand text-white hover:bg-brand-hover active:scale-95' : 'bg-transparent text-txt-muted'}`}
+            onClick={() => { if (mentionPopup) completeMention(mentionPopup.users[0]); else submit(); }}
+          >
+            <Icon name="send" size={19} />
           </button>
         </Tooltip>
         {showEmoji && (
           <EmojiPicker serverEmojis={sd?.emojis || []} onClose={() => setShowEmoji(false)} onSelect={(e) => { insertAtCursor(e + ' '); setShowEmoji(false); }} />
         )}
         {showStickers && (
-          <div className="animate-pop absolute bottom-12 right-2 z-40 h-[320px] w-[340px] overflow-y-auto rounded-[8px] border border-black/40 bg-modal-alt p-2 shadow-2xl">
+          <div className="animate-sheet fixed inset-x-0 bottom-0 z-40 max-h-[46dvh] overflow-y-auto rounded-t-[16px] border border-black/40 bg-modal-alt p-2 pb-[env(safe-area-inset-bottom,0px)] shadow-2xl sm:absolute sm:bottom-12 sm:right-2 sm:h-[320px] sm:max-h-[320px] sm:w-[340px] sm:animate-pop sm:rounded-[8px] sm:pb-2">
             <div className="grid grid-cols-3 gap-2">
               {stickerList.map((s) => (
                 <button key={s.id} className="rounded p-2 hover:bg-hover" title={s.name} onClick={async () => {
@@ -696,7 +720,7 @@ function Composer({ context, replyTo, onCancelReply, threadId }: {
         <div className="flex flex-wrap gap-2 pt-2">
           {files.map((f, i) => (
             <div key={i} className="flex items-center gap-2 rounded bg-[#2b2d31] px-2.5 py-1.5 text-[13px] text-txt">
-              <Icon name="copy" size={14} className="text-txt-faint" />
+              <Icon name="file" size={14} className="text-txt-faint" />
               <span className="max-w-[160px] truncate">{f.name}</span>
               <button onClick={() => setFiles(files.filter((_, j) => j !== i))}><Icon name="x" size={12} /></button>
             </div>
@@ -751,7 +775,7 @@ function ThreadPanel({ rootContext, parentMessage, onClose }: {
   };
 
   return (
-    <div className="flex w-[420px] shrink-0 flex-col border-l border-black/20 bg-chat">
+    <div className="fixed inset-0 z-40 flex w-full flex-col bg-chat sm:static sm:w-[420px] sm:shrink-0 sm:border-l sm:border-black/20">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/20 px-4 shadow-sm">
         <Icon name="thread" size={20} className="text-txt-faint" />
         <span className="flex-1 truncate text-[15px] font-semibold text-txt-head">{thread?.name || 'New Thread'}</span>
@@ -811,7 +835,7 @@ function SearchPanel({ context, onClose }: { context: NonNullable<ReturnType<typ
     }
   };
   return (
-    <div className="flex w-[420px] shrink-0 flex-col border-l border-black/20 bg-chat">
+    <div className="fixed inset-0 z-40 flex w-full flex-col bg-chat sm:static sm:w-[420px] sm:shrink-0 sm:border-l sm:border-black/20">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/20 px-4">
         <Icon name="search" size={18} className="text-txt-faint" />
         <input
@@ -852,7 +876,7 @@ function PinsPanel({ context, onClose }: { context: NonNullable<ReturnType<typeo
     api<{ messages: Message[] }>(`/channels/${cid}/pins`).then((r) => setPins(r.messages));
   }, [context]);
   return (
-    <div className="flex w-[420px] shrink-0 flex-col border-l border-black/20 bg-chat">
+    <div className="fixed inset-0 z-40 flex w-full flex-col bg-chat sm:static sm:w-[420px] sm:shrink-0 sm:border-l sm:border-black/20">
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-black/20 px-4 shadow-sm">
         <span className="text-[15px] font-semibold text-txt-head">Pinned Messages</span>
         <button className="p-1 text-txt-muted hover:text-txt" onClick={onClose}><Icon name="x" size={18} /></button>
@@ -998,7 +1022,7 @@ function VoiceStageView({ context }: { context: NonNullable<ReturnType<typeof us
           <Button variant="danger" size="sm" onClick={() => voice.leave()}>Disconnect</Button>
         )}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(220px,1fr))] content-start gap-3 overflow-y-auto p-6">
+      <div className="grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(160px,1fr))] content-start gap-2 overflow-y-auto p-3 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] sm:gap-3 sm:p-6">
         {connected && !voiceState.self_video && (
           <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-[8px] bg-[#232428]">
             <div className={speaking[user.id] ? 'speaking-ring' : ''}>
@@ -1041,24 +1065,24 @@ function VoiceStageView({ context }: { context: NonNullable<ReturnType<typeof us
         )}
       </div>
       {connected && (
-        <div className="flex items-center justify-center gap-3 border-t border-black/20 bg-[#1c1d21] py-4">
+        <div className="safe-bottom flex items-center justify-center gap-2 border-t border-black/20 bg-[#1c1d21] py-3 sm:gap-3 sm:py-4">
           <Tooltip label={voiceState.self_mute ? 'Unmute' : 'Mute'}>
-            <button className={`rounded-full p-3 ${voiceState.self_mute ? 'bg-red text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.updateState({ self_mute: !voiceState.self_mute })}>
+            <button className={`rounded-full p-3.5 ${voiceState.self_mute ? 'bg-red text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.updateState({ self_mute: !voiceState.self_mute })}>
               <Icon name={voiceState.self_mute ? 'micOff' : 'mic'} size={20} />
             </button>
           </Tooltip>
           <Tooltip label={voiceState.self_deaf ? 'Undeafen' : 'Deafen'}>
-            <button className={`rounded-full p-3 ${voiceState.self_deaf ? 'bg-red text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.updateState({ self_deaf: !voiceState.self_deaf, ...( !voiceState.self_deaf ? { self_mute: true } : {}) })}>
+            <button className={`rounded-full p-3.5 ${voiceState.self_deaf ? 'bg-red text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.updateState({ self_deaf: !voiceState.self_deaf, ...( !voiceState.self_deaf ? { self_mute: true } : {}) })}>
               <Icon name={voiceState.self_deaf ? 'headphonesOff' : 'headphones'} size={20} />
             </button>
           </Tooltip>
           <Tooltip label={voiceState.self_video ? 'Turn off camera' : 'Turn on camera'}>
-            <button className={`rounded-full p-3 ${voiceState.self_video ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleCamera()}>
+            <button className={`rounded-full p-3.5 ${voiceState.self_video ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleCamera()}>
               <Icon name={voiceState.self_video ? 'video' : 'videoOff'} size={20} />
             </button>
           </Tooltip>
           <Tooltip label={voiceState.self_stream ? 'Stop sharing' : 'Share screen'}>
-            <button className={`rounded-full p-3 ${voiceState.self_stream ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleScreen()}>
+            <button className={`rounded-full p-3.5 ${voiceState.self_stream ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleScreen()}>
               <Icon name="screen" size={20} />
             </button>
           </Tooltip>
@@ -1136,11 +1160,11 @@ function DMCallView({ dm }: { dm: DMChannel }) {
           );
         })}
       </div>
-      <div className="flex items-center justify-center gap-3 border-t border-black/20 bg-[#1c1d21] py-4">
-        <button className={`rounded-full p-3 ${voiceState.self_mute ? 'bg-red text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.updateState({ self_mute: !voiceState.self_mute })}><Icon name={voiceState.self_mute ? 'micOff' : 'mic'} size={20} /></button>
-        <button className={`rounded-full p-3 ${voiceState.self_video ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleCamera()}><Icon name={voiceState.self_video ? 'video' : 'videoOff'} size={20} /></button>
-        <button className={`rounded-full p-3 ${voiceState.self_stream ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleScreen()}><Icon name="screen" size={20} /></button>
-        <button className="rounded-full bg-red p-3 text-white" onClick={() => voice.leave()}><Icon name="phoneOff" size={20} /></button>
+      <div className="safe-bottom flex items-center justify-center gap-2 border-t border-black/20 bg-[#1c1d21] py-3 sm:gap-3 sm:py-4">
+        <button className={`rounded-full p-3.5 ${voiceState.self_mute ? 'bg-red text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.updateState({ self_mute: !voiceState.self_mute })}><Icon name={voiceState.self_mute ? 'micOff' : 'mic'} size={20} /></button>
+        <button className={`rounded-full p-3.5 ${voiceState.self_video ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleCamera()}><Icon name={voiceState.self_video ? 'video' : 'videoOff'} size={20} /></button>
+        <button className={`rounded-full p-3.5 ${voiceState.self_stream ? 'bg-brand text-white' : 'bg-[#2b2d31] text-txt'}`} onClick={() => voice.toggleScreen()}><Icon name="screen" size={20} /></button>
+        <button className="rounded-full bg-red p-3.5 text-white" onClick={() => voice.leave()} aria-label="Hang up"><Icon name="phoneOff" size={20} /></button>
       </div>
     </div>
   );
@@ -1161,6 +1185,8 @@ function MessageList({ context, onReply, onOpenThread }: {
   const user = useStore((s) => s.user)!;
   const listRef = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  const prevHeight = useRef(0);
+  const [showJump, setShowJump] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const sd = useStore((s) => s.serverData[context.serverId || '']);
 
@@ -1178,14 +1204,47 @@ function MessageList({ context, onReply, onOpenThread }: {
     }));
   }, [channel.id]);
 
+  const scrollToBottom = (smooth = false) => {
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  };
+
+  // follow new messages while pinned to bottom
   useEffect(() => {
-    if (atBottom.current && listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+    const el = listRef.current;
+    if (!el) return;
+    if (channel.id !== (listRef.current as any)._channelId) {
+      (listRef.current as any)._channelId = channel.id;
+      atBottom.current = true;
+    }
+    const grew = el.scrollHeight - prevHeight.current;
+    prevHeight.current = el.scrollHeight;
+    if (atBottom.current && grew >= 0) {
+      // keep the view pinned when the user is already at the bottom
+      requestAnimationFrame(() => scrollToBottom(false));
+    }
   }, [messages?.length, channel.id]);
 
   const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
-    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+    atBottom.current = bottom;
+    setShowJump(!bottom && (el.scrollHeight - el.scrollTop - el.clientHeight) > 400);
+    // infinite scroll up: load older when reaching near the top (viewport stays anchored)
+    if (el.scrollTop < 300 && hasMore && messages?.length && !(el as any)._loadingOlder) {
+      (el as any)._loadingOlder = true;
+      const beforeHeight = el.scrollHeight;
+      const beforeTop = el.scrollTop;
+      loadMessagesIntoStore(channel.id, { before: messages[0].id }).finally(() => {
+        requestAnimationFrame(() => {
+          const grew = listRef.current ? listRef.current.scrollHeight - beforeHeight : 0;
+          if (listRef.current) listRef.current.scrollTop = beforeTop + grew;
+          (el as any)._loadingOlder = false;
+        });
+      });
+    }
   };
 
   const loadOlder = async () => {
@@ -1197,7 +1256,7 @@ function MessageList({ context, onReply, onOpenThread }: {
   if (loaded && messages && messages.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex-1 overflow-y-auto">
+        <div className="scroll-y flex-1">
           <WelcomeBlock context={context} />
         </div>
       </div>
@@ -1205,8 +1264,8 @@ function MessageList({ context, onReply, onOpenThread }: {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={listRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-4">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div ref={listRef} onScroll={onScroll} className="scroll-y min-h-0 flex-1 overflow-x-hidden py-4">
         {hasMore && (
           <div className="flex justify-center pb-2">
             <Button variant="secondary" size="sm" onClick={loadOlder}>Load older messages</Button>
@@ -1243,6 +1302,15 @@ function MessageList({ context, onReply, onOpenThread }: {
         )}
         <div className="h-4" />
       </div>
+      {showJump && (
+        <button
+          className="animate-pop absolute bottom-3 right-4 z-20 flex items-center gap-1.5 rounded-full border border-black/30 bg-[#111214] px-3 py-2 text-[13px] font-semibold text-txt shadow-xl hover:bg-[#1a1b1e]"
+          onClick={() => { atBottom.current = true; setShowJump(false); scrollToBottom(true); }}
+        >
+          <Icon name="arrowDown" size={14} />
+          Jump to present
+        </button>
+      )}
       {lightbox && <Lightbox url={lightbox} onClose={() => setLightbox(null)} />}
     </div>
   );
@@ -1293,12 +1361,22 @@ function WelcomeBlock({ context }: { context: NonNullable<ReturnType<typeof useC
 }
 
 function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-8 animate-fade" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 animate-fade" onClick={onClose}>
       <img src={url} className="max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} alt="Attachment" />
-      <button className="absolute right-6 top-6 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" onClick={onClose}>
-        <Icon name="x" size={22} />
-      </button>
+      <div className="absolute right-4 top-4 flex gap-2" onClick={(e) => e.stopPropagation()}>
+        <a href={url} target="_blank" rel="noreferrer" download className="rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20" aria-label="Download">
+          <Icon name="download" size={20} />
+        </a>
+        <button className="rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20" onClick={onClose} aria-label="Close">
+          <Icon name="x" size={20} />
+        </button>
+      </div>
     </div>
   );
 }

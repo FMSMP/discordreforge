@@ -70,10 +70,18 @@ export function FriendsPage() {
     <div className="flex min-h-0 flex-1 bg-chat">
       <div className="flex min-w-0 flex-1 flex-col">
         {/* header */}
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/20 px-4 shadow-sm">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-black/20 px-3 shadow-sm sm:px-4">
+          <button
+            className="-ml-1 rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt md:hidden"
+            onClick={() => useStore.setState({ mobileNavOpen: true })}
+            aria-label="Open navigation"
+          >
+            <Icon name="menu" size={22} />
+          </button>
           <Icon name="people" size={22} className="text-txt-faint" />
           <span className="text-[16px] font-semibold text-txt-head">Friends</span>
           <div className="mx-2 h-6 w-px bg-white/10" />
+          <div className="scrollbar-none flex flex-1 items-center gap-1 overflow-x-auto">
           {(['online', 'all', 'pending', 'blocked', 'add'] as Tab[]).map((t) => {
             const counts: Record<string, number> = { online: online.length, all: accepted.length, pending: pending.length, blocked: blocked.length };
             const activeTab = tab === t;
@@ -99,6 +107,7 @@ export function FriendsPage() {
               </button>
             );
           })}
+          </div>
         </div>
 
         {/* body */}
@@ -119,7 +128,7 @@ export function FriendsPage() {
             {addMsg && <div className={`mt-3 text-[14px] ${addMsg.ok ? 'text-green' : 'text-red'}`}>{addMsg.text}</div>}
           </div>
         ) : tab === 'pending' ? (
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
             <div className="mb-2 text-[12px] font-bold uppercase text-txt-muted">Incoming — {incoming.length}</div>
             {incoming.map((f) => (
               <div key={f.user.id} className="group flex items-center gap-3 border-t border-white/5 py-3 first:border-t-0">
@@ -146,7 +155,7 @@ export function FriendsPage() {
             {pending.length === 0 && <div className="py-10 text-center text-[15px] text-txt-muted">There are no pending friend requests. <span className="text-txt-faint">Here's wumpus waiting for new friends!</span></div>}
           </div>
         ) : tab === 'blocked' ? (
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
             {blocked.length === 0 && <div className="py-10 text-center text-[15px] text-txt-muted">You haven't blocked anyone.</div>}
             {blocked.map((u) => (
               <div key={u.id} className="flex items-center gap-3 border-t border-white/5 py-3 first:border-t-0">
@@ -158,7 +167,7 @@ export function FriendsPage() {
           </div>
         ) : (
           <>
-            <div className="px-6 pt-4">
+            <div className="px-3 pt-4 sm:px-6">
               <div className="flex items-center gap-2 rounded-[4px] bg-tertiary px-3 py-2">
                 <input
                   value={query}
@@ -169,7 +178,7 @@ export function FriendsPage() {
                 <Icon name="search" size={16} className="text-txt-faint" />
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
               <div className="mb-2 text-[12px] font-bold uppercase text-txt-muted">{tab === 'online' ? `Online — ${online.length}` : `All friends — ${accepted.length}`}</div>
               {rows.map((f) => (
                 <div

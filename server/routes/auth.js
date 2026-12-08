@@ -6,6 +6,10 @@ import { sendMail, verifyEmailHtml, resetEmailHtml, mailConfigured } from '../ma
 
 const router = Router();
 
+// per-user resend cooldown (memory only; resets on restart)
+const resendCooldowns = new Map(); // userId -> timestamp of last send
+const RESEND_COOLDOWN_MS = 60_000;
+
 function baseUrl(req) {
   if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL;
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
@@ -81,6 +85,10 @@ router.post('/verify-email', (req, res) => {
 router.post('/resend-verification', async (req, res) => {
   if (!req.user) return res.status(401).json({ error: 'Not authenticated' });
   if (req.user.email_verified) return res.json({ ok: true, already_verified: true });
+  const last = resendCooldowns.get(req.user.id) || 0;
+  const wait = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - last)) / 1000);
+  if (wait > 0) return res.status(429).json({ error: `Please wait ${wait}s before requesting another email.`, retry_after: wait });
+  resendCooldowns.set(req.user.id, Date.now());
   const vt = newVerifyToken(req.user.id, 'verify');
   const link = `${baseUrl(req)}/verify-email?token=${vt}`;
   const mail = await sendMail(req.user.email, 'Verify your email — Discord Reforge', verifyEmailHtml(link));

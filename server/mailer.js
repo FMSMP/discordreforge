@@ -84,22 +84,55 @@ export async function sendMail(to, subject, body) {
   return { sent: false, stored: true };
 }
 
+function emailShell(title, subtitle, bodyHtml, ctaLabel, ctaLink, expiryNote) {
+  const logo =
+    `<div style="width:56px;height:56px;border-radius:14px;background:#5865f2;margin:0 auto;display:flex;align-items:center;justify-content:center;">` +
+    `<span style="font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:bold;color:#ffffff;line-height:56px;">R</span></div>`;
+  return `<!doctype html>
+<html><body style="margin:0;padding:24px 12px;background:#eef0f2;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.06);">
+  <tr><td style="background:#313338;padding:28px 24px;text-align:center;">${logo}
+    <div style="color:#f2f3f5;font-size:19px;font-weight:bold;padding-top:14px;">Discord Reforge</div>
+    <div style="color:#949ba4;font-size:13px;padding-top:4px;">${subtitle}</div>
+  </td></tr>
+  <tr><td style="padding:28px 28px 8px;">
+    <h2 style="margin:0;color:#060607;font-size:20px;">${title}</h2>
+    <p style="margin:12px 0 0;color:#2e3338;font-size:15px;line-height:1.6;">${bodyHtml}</p>
+    <p style="margin:24px 0;text-align:center;">
+      <a href="${ctaLink}" style="display:inline-block;background:#5865f2;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 30px;border-radius:8px;">${ctaLabel}</a>
+    </p>
+    <p style="margin:0;color:#5c5e66;font-size:12px;line-height:1.6;">Button not working? Copy this link into your browser:<br>
+      <a href="${ctaLink}" style="color:#006ce7;word-break:break-all;">${ctaLink}</a>
+    </p>
+  </td></tr>
+  <tr><td style="padding:18px 28px 26px;">
+    <p style="margin:0;color:#80848e;font-size:12px;">${expiryNote}</p>
+    <p style="margin:10px 0 0;color:#80848e;font-size:12px;">If you didn't request this, you can safely ignore this email — your account stays untouched.</p>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
 export function verifyEmailHtml(link) {
-  return `<div style="font-family:Segoe UI,Helvetica,sans-serif;max-width:480px;margin:0 auto;background:#f7f7f9;padding:32px;border-radius:8px">
-  <h2 style="color:#5865f2">Verify your email — Discord Reforge</h2>
-  <p style="color:#333">Welcome to Discord Reforge! Click the button below to verify your email address and unlock your account.</p>
-  <p><a href="${link}" style="background:#5865f2;color:#fff;padding:12px 24px;border-radius:4px;text-decoration:none;font-weight:bold">Verify Email</a></p>
-  <p style="color:#888;font-size:12px">Or paste this link into your browser: <a href="${link}">${link}</a><br/>The link expires in 24 hours.</p>
-</div>`;
+  return emailShell(
+    'Verify your email address',
+    'You are one click away from your new community',
+    'Welcome aboard! Confirm this email address to unlock messaging, voice channels, servers and everything else Discord Reforge has to offer.',
+    'Verify Email',
+    link,
+    'This link expires in 24 hours and can be used only once.',
+  );
 }
 
 export function resetEmailHtml(link) {
-  return `<div style="font-family:Segoe UI,Helvetica,sans-serif;max-width:480px;margin:0 auto;background:#f7f7f9;padding:32px;border-radius:8px">
-  <h2 style="color:#5865f2">Reset your password — Discord Reforge</h2>
-  <p style="color:#333">Someone requested a password reset for your account. Click below to choose a new password. If this wasn't you, ignore this email.</p>
-  <p><a href="${link}" style="background:#5865f2;color:#fff;padding:12px 24px;border-radius:4px;text-decoration:none;font-weight:bold">Reset Password</a></p>
-  <p style="color:#888;font-size:12px">Or paste this link into your browser: <a href="${link}"><br/>The link expires in 1 hour.</p>
-</div>`;
+  return emailShell(
+    'Reset your password',
+    'A password reset was requested',
+    'Someone (hopefully you) asked to reset the password for this account. Click the button below to choose a new one.',
+    'Reset Password',
+    link,
+    'This link expires in 1 hour and can be used only once.',
+  );
 }
 
 export function mailConfigured() { return !!process.env.SMTP_URL; }

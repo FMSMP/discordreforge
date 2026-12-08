@@ -8,8 +8,15 @@ export function createSession(res, userId, device = '') {
   const id = token(32);
   run('INSERT INTO sessions (id, user_id, device, created_at, expires_at) VALUES (?,?,?,?,?)',
     id, userId, device, now(), now() + SESSION_DAYS * 86400000);
+  // Cross-origin frontend (e.g. static site on GitHub Pages, API elsewhere):
+  // set COOKIE_SAMESITE=none (+ HTTPS) so the browser still sends the session cookie.
+  const cross = String(process.env.COOKIE_SAMESITE || '').toLowerCase() === 'none';
   res.cookie(SESSION_COOKIE, id, {
-    httpOnly: true, sameSite: 'lax', maxAge: SESSION_DAYS * 86400000, path: '/',
+    httpOnly: true,
+    sameSite: cross ? 'none' : 'lax',
+    secure: cross,
+    maxAge: SESSION_DAYS * 86400000,
+    path: '/',
   });
   return id;
 }

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { api, type SelfUser, type ServerData, type Server, type DMChannel, type FriendEntry, type Message, type ReadState, type Channel, type User, type Member } from './lib/api';
 import { gateway } from './lib/gateway';
-import { voice } from './lib/voice';
+import { appPath } from './lib/nav';
+import { voice, playSound } from './lib/voice';
 
 export interface Settings {
   appearance?: { theme?: string; font_scale?: number; message_display?: 'cozy' | 'compact' };
@@ -42,6 +43,8 @@ interface StoreState {
   quickSwitcherOpen: boolean;
   settingsModal: null | string;              // user settings section id, '' = closed
   serverSettingsModal: null | string;        // server settings section id
+  mobileNavOpen: boolean;                    // phone: left drawer (rail + channels + user panel)
+  verifyModalOpen: boolean;                  // "verify your email" banner modal
 
   voice: { channelId: string | null; self_mute: boolean; self_deaf: boolean; self_video: boolean; self_stream: boolean; connected: boolean };
   remoteStreams: Record<string, MediaStream>;
@@ -88,6 +91,8 @@ export const useStore = create<StoreState>((set, get) => ({
   quickSwitcherOpen: false,
   settingsModal: null,
   serverSettingsModal: null,
+  mobileNavOpen: false,
+  verifyModalOpen: false,
   voice: { channelId: null, self_mute: false, self_deaf: false, self_video: false, self_stream: false, connected: false },
   remoteStreams: {},
   voiceVideos: {},
@@ -135,7 +140,7 @@ export const useStore = create<StoreState>((set, get) => ({
       const savedVoice = localStorage.getItem('reforge_voice_channel');
       if (savedVoice) voice.join(savedVoice).catch(() => {});
     } catch (e: any) {
-      if (e?.status === 401) location.href = '/login';
+      if (e?.status === 401) location.href = appPath('/login');
       throw e;
     }
   },
@@ -168,7 +173,7 @@ export const useStore = create<StoreState>((set, get) => ({
     gateway.disconnect();
     await api('/auth/logout', 'POST', {}).catch(() => {});
     localStorage.removeItem('reforge_voice_channel');
-    location.href = '/login';
+    location.href = appPath('/login');
   },
 }));
 
@@ -176,19 +181,6 @@ export const useStore = create<StoreState>((set, get) => ({
 
 // ---------- gateway event wiring ----------
 type SetFn = (partial: Partial<StoreState> | ((s: StoreState) => Partial<StoreState>)) => void;
-
-function playNotificationSound() {
-  try {
-    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.connect(g); g.connect(ctx.destination);
-    o.frequency.value = 880; g.gain.value = 0.04;
-    o.start();
-    o.stop(ctx.currentTime + 0.15);
-    setTimeout(() => ctx.close(), 300);
-  } catch { /* ignore */ }
-}
 
 function notifyBrowser(title: string, body: string) {
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -267,9 +259,6 @@ function registerGatewayHandlers(set: SetFn, get: () => StoreState) {
       const messages = list
         ? { ...s.messages, [listKey]: [...list.filter((m) => m.id !== message.id), message] }
         : s.messages;
-      // dm preview update
-      let dmChannels = s.dmChannels;
-      if (message.channel_id.startsWith('') || !message.channel_id) dmChannels = s.dmChannels;
       return { messages };
     });
     if (!isCurrent) {
@@ -281,7 +270,7 @@ function registerGatewayHandlers(set: SetFn, get: () => StoreState) {
         set((s) => ({
           readStates: { ...s.readStates, [message.channel_id]: { ...(rs || {} as any), channel_id: message.channel_id, last_read: rs?.last_read || '', mention_count: (rs?.mention_count || 0) + 1 } },
         }));
-        if (get().settings.notifications?.sounds !== false) playNotificationSound();
+        if (get().settings.notifications?.sounds !== false) playSound('message');
         if (get().settings.notifications?.browser_notifications && document.hidden) {
           notifyBrowser(`${message.author.display_name} (${message.channel_name || 'DM'})`, message.content.slice(0, 120) || 'Sent an attachment');
         }

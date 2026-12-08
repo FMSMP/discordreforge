@@ -8,6 +8,33 @@ export class ApiError extends Error {
   }
 }
 
+// ---------- server base URL ----------
+// The frontend normally talks to its own origin. When deployed as a static site
+// (GitHub Pages, CDN, Iran-hosted static hosting) the API can live on another
+// origin: the user sets it once and it is remembered in localStorage.
+const SERVER_URL_KEY = 'reforge_server_url';
+
+export function getServerUrl(): string {
+  try { return (localStorage.getItem(SERVER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch { return ''; }
+}
+
+export function setServerUrl(url: string) {
+  try {
+    const clean = (url || '').trim().replace(/\/+$/, '').replace(/\/api$/, '');
+    if (clean) localStorage.setItem(SERVER_URL_KEY, clean);
+    else localStorage.removeItem(SERVER_URL_KEY);
+  } catch { /* ignore */ }
+}
+
+export const serverBase = () => getServerUrl();
+
+/** Make a server-relative path (e.g. /uploads/x.png) absolute against the configured API origin. */
+export function absUrl(path: string | null | undefined): string {
+  if (!path) return '';
+  if (/^(https?:|data:|blob:)/.test(path)) return path;
+  return `${getServerUrl()}${path}`;
+}
+
 export async function api<T = any>(a: string, b?: string, c?: unknown): Promise<T> {
   // supports api(path) / api(path, method) / api(method, path, body)
   let path = a, method = 'GET', body = c;
@@ -15,18 +42,29 @@ export async function api<T = any>(a: string, b?: string, c?: unknown): Promise<
   else if (typeof b === 'string') { method = b.toUpperCase(); path = a; }
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
-  const res = await fetch(`/api${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${getServerUrl()}/api${path}`, {
+      method,
+      headers,
+      credentials: 'include',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(0, { error: 'Cannot reach the server. Check your internet connection or the server address in settings.' });
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }
 
 export async function apiForm<T = any>(method: string, path: string, form: FormData): Promise<T> {
-  const res = await fetch(`/api${path}`, { method, body: form });
+  let res: Response;
+  try {
+    res = await fetch(`${getServerUrl()}/api${path}`, { method, credentials: 'include', body: form });
+  } catch {
+    throw new ApiError(0, { error: 'Cannot reach the server. Check your internet connection or the server address in settings.' });
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
@@ -177,10 +215,11 @@ export interface ReadState {
   muted: number;
 }
 
-export const avatarUrl = (u: { avatar: string | null }) => (u?.avatar ? `/uploads/${u.avatar}` : null);
-export const mediaUrl = (p: string) => `/uploads/${p.replace(/^\/uploads\//, '')}`;
+export const avatarUrl = (u: { avatar: string | null }) => (u?.avatar ? absUrl(`/uploads/${u.avatar}`) : null);
+export const mediaUrl = (p: string) => absUrl(`/uploads/${p.replace(/^\/uploads\//, '')}`);
 
-/** Rewrite absolute links returned by the API to the current page origin (behind proxy/preview gateways). */
+/** Rewrite absolute links returned by the API so they open on the current page origin
+ *  (keeps the frontend self-contained when it runs on a different origin than the API). */
 export function fixLink(url: string): string {
   try {
     const u = new URL(url, location.origin);

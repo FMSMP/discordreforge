@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useStore } from '../store';
-import { api, apiForm, type Channel, type DMChannel, type User, type Server } from '../lib/api';
+import { api, type Channel, type DMChannel, type User, type Server } from '../lib/api';
 import { voice } from '../lib/voice';
 import { gateway } from '../lib/gateway';
 import { parseAppPath } from '../lib/nav';
-import { Avatar, Button, Icon, PresenceDot, ReforgeLogo, ServerIcon, Tooltip, useContextMenu, Modal, TextField, TextArea, Select } from '../components/ui';
+import { Avatar, Button, Icon, PresenceDot, ReforgeLogo, ServerIcon, Tooltip, useContextMenu, Modal, TextField, TextArea, Select, useIsMobile, toast, Spinner } from '../components/ui';
 import { QuickSwitcher } from './quickswitcher';
 import { CreateServerModal, JoinServerModal, InviteModal, CreateChannelModal } from './modals';
 import { ServerSettingsModal } from './serversettings';
@@ -14,6 +14,7 @@ import { AdminPage } from './admin';
 import ChatView from './chat';
 import { FriendsPage } from './friends';
 import { DiscoveryPage } from './discovery';
+import { VerifyEmailModal } from './auth';
 
 // ---------------- Server rail (far left) ----------------
 function RailButton({ active, badge, children, onClick, label, onContextMenu }: { active?: boolean; badge?: number; children: React.ReactNode; onClick?: () => void; label: string; onContextMenu?: (e: React.MouseEvent) => void }) {
@@ -61,9 +62,10 @@ function ServerRail() {
   };
   const dmActive = !serverId;
   const currentVoiceChannel = voiceState.channelId;
+  void currentVoiceChannel;
 
   return (
-    <div className="flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto overflow-x-hidden bg-rail pt-3 no-select scrollbar-none" style={{ scrollbarWidth: 'none' }}>
+    <div className="scrollbar-none flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto overflow-x-hidden bg-rail pt-3 no-select" style={{ scrollbarWidth: 'none' }}>
       <RailButton label="Direct Messages" active={dmActive} badge={dmBadge} onClick={() => nav('/channels/@me')}>
         <ReforgeLogo size={28} />
       </RailButton>
@@ -72,7 +74,6 @@ function ServerRail() {
         <div key={srv.id} className="relative w-full flex justify-center">
           <div
             className={`absolute -left-[13px] top-1/2 -translate-y-1/2 rounded-r-full bg-white transition-all ${serverId === srv.id ? 'h-10 w-1' : 'h-2 w-1 opacity-0 hover:opacity-100'}`}
-            style={{ marginTop: serverId === srv.id ? 0 : 0 }}
           />
           <div className={serverId === srv.id ? '' : 'group'}>
             <div className={serverId === srv.id ? 'rounded-[16px]' : 'rounded-[50%] group-hover:rounded-[16px] transition-all duration-150'}>
@@ -86,7 +87,7 @@ function ServerRail() {
                   { separator: true },
                   { label: 'Invite People', icon: 'invite', onClick: () => {} },
                   { label: 'Leave Server', icon: 'logout', danger: true, onClick: async () => {
-                    if (serverData[srv.id]?.server.owner_id === user.id) { alert('Owners must delete the server instead.'); return; }
+                    if (serverData[srv.id]?.server.owner_id === user.id) { toast('Owners must delete the server instead.', 'error'); return; }
                     if (confirm(`Leave "${srv.name}"?`)) { await api(`/servers/${srv.id}/leave`, 'POST', {}); nav('/channels/@me'); }
                   } },
                 ])}
@@ -139,7 +140,7 @@ function ChannelRow({ channel, depth = 0 }: { channel: Channel; depth?: number }
   return (
     <div>
       <div
-        className={`group mx-2 flex cursor-pointer items-center gap-1.5 rounded-[4px] px-2 py-[5px] ${active ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}
+        className={`group mx-2 flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[6px] px-2 py-[6px] ${active ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}
         onClick={() => nav(`/channels/${serverId}/${channel.id}`)}
         onContextMenu={(e) => {
           ctx.open(e, [
@@ -254,7 +255,7 @@ function ChannelSidebar({ serverId }: { serverId: string }) {
       </button>
 
       {/* channels */}
-      <div className="min-h-0 flex-1 overflow-y-auto pt-3 pb-2">
+      <div className="scroll-y min-h-0 flex-1 pb-2 pt-3">
         {!canManage && uncategorized.length > 0 && uncategorized.map((c) => <ChannelRow key={c.id} channel={c} />)}
         {canManage && uncategorized.length > 0 && (
           <div className="mb-2">
@@ -317,15 +318,10 @@ function ChannelSidebar({ serverId }: { serverId: string }) {
         categoryId={showCreateChannel?.categoryId || null}
       />
       <InviteModal open={showInvite} onClose={() => setShowInvite(false)} serverId={serverId} />
-      {showServerSettings && <ServerSettingsModalWrapper serverId={serverId} section={showServerSettings} onClose={() => setShowServerSettings(null)} />}
+      {showServerSettings && <ServerSettingsModal serverId={serverId} initialSection={showServerSettings} onClose={() => setShowServerSettings(null)} />}
     </div>
   );
 }
-
-function ServerSettingsModalWrapper({ serverId, section, onClose }: { serverId: string; section: string; onClose: () => void }) {
-  return <ServerSettingsModal serverId={serverId} initialSection={section} onClose={onClose} />;
-}
-void ServerSettingsModalWrapper;
 
 // ---------------- DM sidebar (home) ----------------
 function DMSidebar() {
@@ -355,11 +351,11 @@ function DMSidebar() {
           Find or start a conversation
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pt-3 pb-2">
-        <Link to="/channels/@me" className={`mx-2 mb-0.5 flex items-center gap-3 rounded-[4px] px-2 py-1.5 ${!dmId ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}>
+      <div className="scroll-y min-h-0 flex-1 pb-2 pt-3">
+        <Link to="/channels/@me" className={`mx-2 mb-0.5 flex min-h-[36px] items-center gap-3 rounded-[6px] px-2 py-1.5 ${!dmId ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}>
           <Icon name="people" size={22} /> <span className="text-[15px] font-medium">Friends</span>
         </Link>
-        <Link to="/servers/discover" className="mx-2 mb-2 flex items-center gap-3 rounded-[4px] px-2 py-1.5 text-txt-muted hover:bg-hover hover:text-txt">
+        <Link to="/servers/discover" className="mx-2 mb-2 flex min-h-[36px] items-center gap-3 rounded-[6px] px-2 py-1.5 text-txt-muted hover:bg-hover hover:text-txt">
           <Icon name="compass" size={22} /> <span className="text-[15px] font-medium">Discover</span>
         </Link>
         <div className="flex items-center justify-between px-4 pb-1 pt-2">
@@ -369,7 +365,7 @@ function DMSidebar() {
           </Tooltip>
         </div>
         <div className="px-2 pb-1">
-          <input value={dmQuery} onChange={(e) => setDmQuery(e.target.value)} placeholder="Filter…" className="w-full rounded bg-tertiary px-2 py-1 text-[13px] text-txt outline-none placeholder:text-txt-faint" />
+          <input value={dmQuery} onChange={(e) => setDmQuery(e.target.value)} placeholder="Filter…" className="w-full rounded bg-tertiary px-2 py-1.5 text-[13px] text-txt outline-none placeholder:text-txt-faint" />
         </div>
         {filtered.map((d) => {
           const other = d.recipients.find((r) => r.id !== user.id) || d.recipients[0];
@@ -378,7 +374,7 @@ function DMSidebar() {
           return (
             <div
               key={d.id}
-              className={`group mx-2 flex cursor-pointer items-center gap-3 rounded-[4px] px-2 py-1.5 ${active ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}
+              className={`group mx-2 flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[6px] px-2 py-1.5 ${active ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}
               onClick={() => nav(`/channels/@me/${d.id}`)}
               onContextMenu={(e) => ctx.open(e, [
                 { label: 'Mark As Read', onClick: () => gateway.send('READ', { channel_id: d.id }) },
@@ -456,7 +452,7 @@ function NewGroupModal({ friends, onClose, onOpenDM }: { friends: FriendEntryLik
 }
 type FriendEntryLike = { user: User; presence: string; state: string; incoming: boolean };
 
-// ---------------- User panel (bottom-left) ----------------
+// ---------------- User panel (bottom-left / drawer bottom) ----------------
 function UserPanel() {
   const user = useStore((s) => s.user)!;
   const voiceState = useStore((s) => s.voice);
@@ -503,7 +499,7 @@ function UserPanel() {
   ];
 
   return (
-    <div className="flex w-full shrink-0 flex-col bg-modal-alt">
+    <div className="safe-bottom flex w-full shrink-0 flex-col bg-modal-alt">
       {/* voice connection status */}
       {vch && (
         <div className="flex flex-col gap-1 border-b border-black/20 px-2 py-2" style={{ background: 'var(--bg-tertiary)' }}>
@@ -520,10 +516,10 @@ function UserPanel() {
             <Tooltip label="Disconnect"><button className="p-1.5 text-txt-muted hover:text-red" onClick={() => voice.leave()}><Icon name="phoneOff" size={20} /></button></Tooltip>
           </div>
           <div className="flex gap-1">
-            <button className={`flex flex-1 items-center justify-center gap-1.5 rounded bg-panel py-1.5 text-[13px] font-medium text-txt hover:bg-active ${voiceState.self_video ? 'text-txt-head' : ''}`} onClick={() => voice.toggleCamera()}>
+            <button className={`flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded bg-panel py-1.5 text-[13px] font-medium text-txt hover:bg-active ${voiceState.self_video ? 'text-txt-head' : ''}`} onClick={() => voice.toggleCamera()}>
               <Icon name={voiceState.self_video ? 'video' : 'videoOff'} size={16} /> {voiceState.self_video ? 'Turn Off' : 'Video'}
             </button>
-            <button className={`flex flex-1 items-center justify-center gap-1.5 rounded bg-panel py-1.5 text-[13px] font-medium text-txt hover:bg-active ${voiceState.self_stream ? 'text-txt-head' : ''}`} onClick={() => voice.toggleScreen()}>
+            <button className={`flex min-h-[32px] flex-1 items-center justify-center gap-1.5 rounded bg-panel py-1.5 text-[13px] font-medium text-txt hover:bg-active ${voiceState.self_stream ? 'text-txt-head' : ''}`} onClick={() => voice.toggleScreen()}>
               <Icon name="screen" size={16} /> {voiceState.self_stream ? 'Stop' : 'Share'}
             </button>
           </div>
@@ -562,6 +558,82 @@ function UserPanel() {
   );
 }
 
+// ---------------- Verify email banner ----------------
+function VerifyBanner() {
+  const user = useStore((s) => s.user);
+  const nav = useNavigate();
+  const [cooldown, setCooldown] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const show = !!user && !user.email_verified;
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setInterval(() => setCooldown((c) => c - 1), 1000);
+    return () => clearInterval(t);
+  }, [cooldown]);
+  if (!show || !user) return null;
+  const resend = async () => {
+    setBusy(true);
+    try {
+      const res = await api<{ email_sent?: boolean; verification_link?: string }>('/auth/resend-verification', 'POST', {});
+      setCooldown(60);
+      if (res.verification_link) {
+        useStore.setState({ pendingVerifyLink: res.verification_link });
+        toast('Verification link copied below — open it to verify.', 'success');
+      } else {
+        toast(res.email_sent ? `Verification email sent to ${user.email}` : 'Email queued — if no SMTP is configured, ask your admin.', 'success');
+      }
+    } catch (e: any) {
+      toast(e?.message || 'Could not resend the email.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-center gap-2 border-b border-black/20 px-3 py-2" style={{ background: 'rgba(240, 178, 50, 0.12)' }}>
+      <Icon name="mailCheck" size={18} className="shrink-0 text-yellow" />
+      <span className="min-w-0 flex-1 truncate text-[13px] text-txt">Verify your email to unlock messaging, voice and invites.</span>
+      <Button size="sm" variant="secondary" disabled={busy || cooldown > 0} onClick={resend}>
+        {busy ? <Spinner size={14} /> : cooldown > 0 ? `${cooldown}s` : 'Resend'}
+      </Button>
+      <Button size="sm" variant="primary" onClick={() => useStore.setState({ verifyModalOpen: true })}>Verify</Button>
+      <button className="hidden p-1 text-txt-faint hover:text-txt sm:block" onClick={() => nav('/channels/@me')} aria-label="Dismiss"><Icon name="x" size={14} /></button>
+    </div>
+  );
+}
+
+// ---------------- Mobile bottom navigation ----------------
+function MobileBottomNav() {
+  const nav = useNavigate();
+  const location = useLocation();
+  const user = useStore((s) => s.user)!;
+  const dmChannels = useStore((s) => s.dmChannels);
+  const dmBadge = dmChannels.reduce((acc, d) => acc + (d.mention_count || 0), 0);
+  const isHome = !location.pathname.startsWith('/servers/discover') && !location.pathname.startsWith('/admin');
+  return (
+    <nav className="safe-bottom flex shrink-0 items-stretch border-t border-black/30 bg-rail" style={{ height: 'calc(54px + env(safe-area-inset-bottom, 0px))' }}>
+      {[
+        { id: 'home', icon: 'people', label: 'Messages', badge: dmBadge, active: isHome, onClick: () => nav('/channels/@me') },
+        { id: 'discover', icon: 'compass', label: 'Discover', active: location.pathname.startsWith('/servers/discover'), onClick: () => nav('/servers/discover') },
+        ...(user.is_admin ? [{ id: 'admin', icon: 'shield', label: 'Admin', active: location.pathname.startsWith('/admin'), onClick: () => nav('/admin/overview') }] : []),
+        { id: 'you', icon: 'settings', label: 'You', active: false, onClick: () => useStore.setState({ settingsModal: 'account' }) },
+      ].map((t) => (
+        <button key={t.id} onClick={t.onClick} className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 ${t.active ? 'text-txt-head' : 'text-txt-faint'}`}>
+          <span className="relative">
+            <Icon name={t.icon} size={22} />
+            {!!t.badge && (
+              <span className="absolute -right-2 -top-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-red px-1 text-[10px] font-bold text-white">
+                {t.badge > 99 ? '99+' : t.badge}
+              </span>
+            )}
+          </span>
+          <span className="text-[10px] font-medium">{t.label}</span>
+          {t.active && <span className="absolute top-0 h-[2px] w-8 rounded-full bg-brand" />}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 // ---------------- Main shell ----------------
 export function AppShell() {
   const location = useLocation();
@@ -569,7 +641,16 @@ export function AppShell() {
   const user = useStore((s) => s.user)!;
   const quickSwitcherOpen = useStore((s) => s.quickSwitcherOpen);
   const settingsModal = useStore((s) => s.settingsModal);
+  const mobileNavOpen = useStore((s) => s.mobileNavOpen);
+  const verifyModalOpen = useStore((s) => s.verifyModalOpen);
   const nav = useNavigate();
+
+  const isMobile = useIsMobile();
+
+  // close the drawer on navigation
+  useEffect(() => {
+    useStore.setState({ mobileNavOpen: false });
+  }, [location.pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -590,18 +671,51 @@ export function AppShell() {
   ) : (
     <ChannelSidebar serverId={serverId} />
   );
+
+  const sideColumn = (
+    <div className="flex h-full min-h-0 shrink-0 flex-col">
+      {sidebar}
+      <UserPanel />
+    </div>
+  );
+
+  const main = (
+    <div className="flex min-w-0 flex-1 flex-col">
+      <VerifyBanner />
+      {isAdmin ? <AdminPage /> : discover ? <DiscoveryPage /> : serverId || location.pathname.startsWith('/channels/@me/') ? <ChatView /> : <FriendsPage />}
+      {isMobile && <MobileBottomNav />}
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <div className="flex h-full min-h-0 w-full flex-col">
+        {main}
+        {/* slide-in drawer with rail + sidebar + user panel */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-[60] flex">
+            <div className="animate-fade absolute inset-0 bg-black/60 backdrop-blur-[1px]" onClick={() => useStore.setState({ mobileNavOpen: false })} />
+            <div className="animate-drawer relative flex h-full w-[316px] max-w-[88vw] shadow-2xl">
+              <ServerRail />
+              {sideColumn}
+            </div>
+          </div>
+        )}
+        {quickSwitcherOpen && <QuickSwitcher onClose={() => useStore.setState({ quickSwitcherOpen: false })} nav={nav} />}
+        {settingsModal !== null && <UserSettingsModal initialSection={settingsModal} />}
+        {verifyModalOpen && <VerifyEmailModal onClose={() => useStore.setState({ verifyModalOpen: false })} />}
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 w-full">
       <ServerRail />
-      <div className="flex h-full min-h-0 shrink-0 flex-col">
-        {sidebar}
-        <UserPanel />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        {isAdmin ? <AdminPageLazy /> : discover ? <DiscoveryPage /> : serverId || location.pathname.startsWith('/channels/@me/') ? <ChatView /> : <FriendsPage />}
-      </div>
+      {sideColumn}
+      {main}
       {quickSwitcherOpen && <QuickSwitcher onClose={() => useStore.setState({ quickSwitcherOpen: false })} nav={nav} />}
-      {settingsModal !== null && <UserSettingsModalLazy section={settingsModal} />}
+      {settingsModal !== null && <UserSettingsModal initialSection={settingsModal} />}
+      {verifyModalOpen && <VerifyEmailModal onClose={() => useStore.setState({ verifyModalOpen: false })} />}
     </div>
   );
 }
@@ -615,7 +729,7 @@ function AdminSidebar() {
       <div className="flex h-12 shrink-0 items-center px-4 shadow-md">
         <span className="text-[15px] font-semibold text-txt-head">Instance Admin</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pt-3">
+      <div className="scroll-y min-h-0 flex-1 pt-3">
         {[
           { id: 'overview', label: 'Overview', icon: 'shield' },
           { id: 'users', label: 'Users', icon: 'members' },
@@ -624,7 +738,7 @@ function AdminSidebar() {
           <button
             key={s.id}
             onClick={() => nav(`/admin/${s.id}`)}
-            className={`mx-2 mb-0.5 flex w-[calc(100%-16px)] items-center gap-3 rounded-[4px] px-2.5 py-2 text-left ${section === s.id ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}
+            className={`mx-2 mb-0.5 flex w-[calc(100%-16px)] items-center gap-3 rounded-[6px] px-2.5 py-2 text-left ${section === s.id ? 'bg-active text-txt-head' : 'text-txt-muted hover:bg-hover hover:text-txt'}`}
           >
             <Icon name={s.icon} size={20} />
             <span className="text-[15px] font-medium">{s.label}</span>
@@ -634,14 +748,3 @@ function AdminSidebar() {
     </div>
   );
 }
-
-function AdminPageLazy() {
-  return <AdminPage />;
-}
-void AdminPageLazy;
-
-
-function UserSettingsModalLazy({ section }: { section: string }) {
-  return <UserSettingsModal initialSection={section} />;
-}
-void UserSettingsModalLazy;

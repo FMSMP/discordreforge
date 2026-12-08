@@ -26,10 +26,17 @@ export function DiscoveryPage() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-chat">
-      <div className="border-b border-black/20 bg-chat px-6 py-6 shadow-sm">
+      <div className="border-b border-black/20 bg-chat px-4 py-5 shadow-sm sm:px-6 sm:py-6">
         <div className="flex items-center gap-3">
-          <Icon name="compass" size={28} className="text-txt-muted" />
-          <h1 className="text-[24px] font-bold text-txt-head">Find your community on Discord Reforge</h1>
+          <button
+            className="-ml-1 rounded p-1.5 text-txt-muted hover:bg-hover hover:text-txt md:hidden"
+            onClick={() => useStore.setState({ mobileNavOpen: true })}
+            aria-label="Open navigation"
+          >
+            <Icon name="menu" size={22} />
+          </button>
+          <Icon name="compass" size={28} className="shrink-0 text-txt-muted" />
+          <h1 className="text-[18px] font-bold leading-tight text-txt-head sm:text-[24px]">Find your community on Discord Reforge</h1>
         </div>
         <div className="mt-4 max-w-[640px]">
           <div className="flex items-center gap-2 rounded-[8px] bg-tertiary px-3 py-3">
