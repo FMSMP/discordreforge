@@ -72,11 +72,13 @@ server {
 
 ### راه ۲ — فرانت‌اند روی GitHub Pages + سرور جدا
 
-فرانت‌اند به‌صورت خودکار روی `https://FMSMP.github.io/discordreforge/` دیپلوی می‌شود (workflow در `.github/workflows/deploy-pages.yml`). سرور API را طبق راه ۱ روی هر هاستی اجرا کنید و بعد یک‌بار در برنامه: **User Settings → Advanced → Server address** را روی آدرس سرور خودتان بگذارید (مثلاً `https://chat.example.ir`). در سمت سرور برای اجازه CORS و کوکی بین‌دامنه‌ای:
+فرانت‌اند استاتیک همین حالا روی **https://fmsmp.github.io/discordreforge/** لایو است (branch `gh-pages`؛ deep-linkها هم با fallback `404.html` کار می‌کنند). سرور API را طبق راه ۱ روی هر هاستی اجرا کنید و بعد یک‌بار در برنامه: **User Settings → Advanced → Server address** را روی آدرس سرور خودتان بگذارید (مثلاً `https://chat.example.ir`). در سمت سرور برای اجازه CORS و کوکی بین‌دامنه‌ای:
 
 ```bash
 ALLOWED_ORIGINS="https://fmsmp.github.io" COOKIE_SAMESITE=none PORT=3000 node server/index.js
 ```
+
+برای دیپلوی خودکار هر push: فایل `.github/workflows/deploy-pages.yml` کنار پروژه موجود است — کافی است در تنظیمات توکن GitHub دسترسی **Workflows** اضافه شود و فایل در ریپو push شود (توکن فعلی این scope را ندارد). تا آن موقع می‌توانید با `VITE_BASE=/discordreforge/ npx vite build` و push به branch `gh-pages` دستی دیپلوی کنید.
 
 ### ایمیل (SMTP)
 
