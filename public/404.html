@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8"><title>Discord Reforge</title></head>
+  <body>
+    <!-- SPA fallback for GitHub Pages: remember the deep link, then reload the app root. -->
+    <script>
+      (function () {
+        try {
+          sessionStorage.setItem('reforge_spa_redirect',
+            window.location.pathname + window.location.search + window.location.hash);
+        } catch (e) { /* ignore */ }
+        window.location.replace(window.location.pathname.replace(/\/[^/]*$/, '/') || '/');
+      })();
+    </script>
+  </body>
+</html>
